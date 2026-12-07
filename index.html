@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>SIMTASIS PRADA - SD Negeri Pruwatan 02</title>
+
+  <link id="appFavicon" rel="icon" type="image/png" sizes="192x192" href="" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="dynamicManifest" rel="manifest" href="" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; }
+    .tab-active { border-bottom: 3px solid #0f766e; color: #0f766e; font-weight: 700; }
+    @keyframes pulseScale { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+    .splash-logo { animation: pulseScale 2s infinite ease-in-out; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: absolute; left: 0; top: 0; width: 100%;
+        background: white !important; color: black !important;
+        padding: 12mm; box-shadow: none !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- LAYAR LOADING / SPLASH SCREEN 512x512 PX -->
+  <div id="splashScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-teal-900 via-teal-800 to-emerald-900 text-white p-6 transition-opacity duration-500">
+    <div class="w-44 h-44 sm:w-56 sm:h-56 rounded-3xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-2xl overflow-hidden mb-6 splash-logo">
+      <img id="splashImage" src="" alt="Loading SIMTASIS PRADA" class="w-full h-full object-contain hidden" />
+      <div id="splashFallback" class="text-center p-4">
+        <i class="fa-solid fa-shield-halved text-6xl text-amber-300 mb-2"></i>
+        <div class="text-xs font-bold tracking-widest uppercase text-teal-100">SIMTASIS PRADA</div>
+      </div>
+    </div>
+    <h1 id="splashAppName" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-center">SIMTASIS PRADA</h1>
+    <p id="splashSchoolName" class="text-sm sm:text-base text-teal-200 font-medium mt-1 text-center">SD NEGERI PRUWATAN 02</p>
+    <div class="w-56 h-2 bg-teal-950/60 rounded-full overflow-hidden mt-6">
+      <div id="splashBar" class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width: 30%;"></div>
+    </div>
+    <p id="splashStatus" class="text-xs text-teal-200/80 mt-2">Menghubungkan ke basis data sekolah...</p>
+  </div>
+
+  <!-- MODAL KUNCI SESI OTOMATIS -->
+  <div id="lockModal" class="fixed inset-0 z-40 hidden bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
+      <div class="w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3 text-2xl">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+      <h3 class="text-lg font-bold text-slate-800">Sesi Terkunci Otomatis</h3>
+      <p class="text-xs text-slate-500 mt-1 mb-4">Masukkan ulang kata sandi atau PIN Anda untuk melanjutkan.</p>
+      <input type="password" id="unlockPasswordInput" placeholder="Masukkan Password / PIN" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-center font-semibold mb-3 focus:ring-2 focus:ring-teal-600 outline-none" />
+      <div class="flex gap-2">
+        <button onclick="logout()" class="w-1/2 py-2.5 rounded-xl border border-slate-300 text-slate-600 text-sm font-semibold hover:bg-slate-50">Keluar</button>
+        <button onclick="unlockSession()" class="w-1/2 py-2.5 rounded-xl bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800">Buka Kunci</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HALAMAN LOGIN MULTI-PERAN & PORTAL WALI MURID -->
+  <div id="loginView" class="min-h-screen flex flex-col justify-center items-center p-4 hidden">
+    <div class="max-w-md w-full bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
+      <div class="bg-gradient-to-r from-teal-800 to-emerald-700 p-6 text-white">
+        <div class="flex items-center gap-3.5">
+          <img id="loginLogo" src="" alt="Logo" class="w-14 h-14 rounded-2xl bg-white p-1 object-contain hidden shadow" />
+          <div id="loginLogoFallback" class="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-2xl text-amber-300">
+            <i class="fa-solid fa-school"></i>
+          </div>
+          <div>
+            <span class="text-[11px] uppercase tracking-wider bg-amber-400/20 text-amber-200 px-2 py-0.5 rounded-full font-bold">Sistem Keuangan Anti-Hapus</span>
+            <h2 id="loginAppTitle" class="text-xl font-extrabold mt-1">SIMTASIS PRADA</h2>
+            <p id="loginSchoolTitle" class="text-xs text-teal-100">SD NEGERI PRUWATAN 02</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 border-b border-slate-200 text-sm font-semibold bg-slate-50">
+        <button id="tabBtnStaf" onclick="switchLoginTab('STAF')" class="py-3.5 text-center tab-active">
+          <i class="fa-solid fa-user-tie mr-1.5"></i>Guru / Bendahara
+        </button>
+        <button id="tabBtnWali" onclick="switchLoginTab('WALI')" class="py-3.5 text-center text-slate-500">
+          <i class="fa-solid fa-people-roof mr-1.5"></i>Wali Murid
+        </button>
+      </div>
+
+      <form id="formLoginStaf" onsubmit="handleLoginStaf(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Username Akun</label>
+          <input type="text" id="loginUsername" required placeholder="Contoh: guru6 / bentarian / benbos" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-600 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Kata Sandi</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-600 outline-none text-sm" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow-lg shadow-teal-700/20 transition">
+          Masuk ke Sistem <i class="fa-solid fa-arrow-right ml-1"></i>
+        </button>
+      </form>
+
+      <form id="formLoginWali" onsubmit="handleLoginWali(event)" class="p-6 space-y-4 hidden">
+        <div class="bg-teal-50 border border-teal-200 rounded-xl p-3 text-xs text-teal-800">
+          Pantau saldo <strong>TaRian</strong> dan <strong>SiDia</strong> putra-putri Anda, ajukan penarikan tunai, atau kirim leger langsung ke WhatsApp pribadi.
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">NISN Siswa</label>
+          <input type="text" id="loginNisn" required placeholder="Masukkan NISN anak" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-600 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">PIN Wali Murid</label>
+          <input type="password" id="loginPinWali" required placeholder="Masukkan PIN dari Guru Kelas" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-600 outline-none text-sm" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-lg shadow-emerald-700/20 transition">
+          Cek Tabungan Anak <i class="fa-solid fa-wallet ml-1"></i>
+        </button>
+      </form>
+    </div>
+    <p class="text-xs text-slate-400 mt-4 text-center">Jurnal Keuangan Anti-Hapus • Audit Trail Terverifikasi</p>
+  </div>
+
+  <!-- APLIKASI UTAMA -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col">
+    <header class="bg-teal-900 text-white shadow-md sticky top-0 z-30 no-print">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <img id="navLogo" src="" alt="Logo" class="w-10 h-10 rounded-xl bg-white p-0.5 object-contain hidden" />
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="navAppName" class="font-extrabold text-base sm:text-lg tracking-tight">SIMTASIS PRADA</span>
+              <span id="navPeriodeBadge" class="text-[10px] bg-amber-400 text-slate-950 font-extrabold px-2 py-0.5 rounded-full">TA 2026/2027</span>
+            </div>
+            <p id="navUserInfo" class="text-xs text-teal-200">Memuat profil...</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="refreshAllData()" title="Sinkronkan Data" class="px-3 py-2 rounded-xl bg-teal-800 hover:bg-teal-700 text-xs font-semibold">
+            <i class="fa-solid fa-rotate"></i><span class="hidden sm:inline ml-1.5">Refresh</span>
+          </button>
+          <button onclick="logout()" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-semibold">
+            <i class="fa-solid fa-right-from-bracket"></i><span class="hidden sm:inline ml-1.5">Keluar</span>
+          </button>
+        </div>
+      </div>
+
+      <nav id="roleNavBar" class="bg-teal-950/60 border-t border-teal-800 overflow-x-auto">
+        <div id="roleNavItems" class="max-w-7xl mx-auto px-4 flex gap-1 py-1.5 text-xs font-semibold whitespace-nowrap"></div>
+      </nav>
+    </header>
+
+    <main id="mainContent" class="flex-1 max-w-7xl w-full mx-auto px-4 py-6"></main>
+  </div>
+
+  <!-- MODAL RALAT TRANSAKSI -->
+  <div id="ralatModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-2 text-amber-600 mb-2">
+        <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+        <h3 class="text-base font-extrabold text-slate-800">Buat Jurnal Ralat Anti-Hapus</h3>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">Transaksi lama tidak dapat dihapus. Sistem akan mencatat baris koreksi baru yang terhubung ke ID referensi di bawah.</p>
+      <form onsubmit="submitRalat(event)" class="space-y-3">
+        <input type="hidden" id="ralatModul" />
+        <input type="hidden" id="ralatIdAsal" />
+        <input type="hidden" id="ralatNisn" />
+        <input type="hidden" id="ralatNamaSiswa" />
+        <input type="hidden" id="ralatKelas" />
+        <input type="hidden" id="ralatStatusKas" />
+        <div class="bg-slate-100 p-3 rounded-xl text-xs space-y-1">
+          <div><span class="text-slate-500">ID Referensi:</span> <strong id="ralatLabelId"></strong></div>
+          <div><span class="text-slate-500">Subjek/Siswa:</span> <strong id="ralatLabelSubjek"></strong></div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Koreksi Saldo</label>
+          <select id="ralatArah" class="w-full px-3 py-2 border rounded-xl text-sm">
+            <option value="KURANG">Kurangi Saldo - Kelebihan Input Sebelumnya</option>
+            <option value="TAMBAH">Tambah Saldo - Kekurangan Input Sebelumnya</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nominal Selisih Koreksi</label>
+          <input type="number" id="ralatNominal" required min="100" placeholder="Contoh: 5000" class="w-full px-3 py-2 border rounded-xl text-sm font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Alasan Ralat</label>
+          <textarea id="ralatAlasan" required rows="2" placeholder="Contoh: Salah ketik Rp50.000 seharusnya Rp5.000" class="w-full px-3 py-2 border rounded-xl text-sm"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeRalatModal()" class="px-4 py-2 rounded-xl border text-xs font-bold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Simpan Jurnal Ralat</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2.5"></div>
+
+  <script>
+    // =========================================================================
+    // URL WEB APP APPS SCRIPT TERKUNCI
+    // =========================================================================
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbyBOUrFWQMMJ6FiqzrN3gOtxhacX-E-Ti6xv8q6JhsB7ruB-rM3f0yPJ9bRlM-0KQMLUg/exec';
+
+    let APP_STATE = {
+      config: {},
+      siswa: [],
+      logTarian: [],
+      setoranGuru: [],
+      logSidia: [],
+      logDangiat: [],
+      logSidanum: [],
+      logBos: [],
+      pengajuanTarik: [],
+      arsipTutupBuku: [],
+      akunList: [],
+      logAudit: []
+    };
+    let CURRENT_USER = null;
+    let ACTIVE_MENU = '';
+    let BULK_TARIAN = {};
+    let IDLE_TIMER = null;
+    let ACTIVE_WALI_NISN = '';
+    let LAPORAN_TAB = 'SISWA';
+    let EDITING_AKUN = null;
+    let EDITING_SISWA = null;
+
+    const esc = (s) => String(s || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    const rp = (n) => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
+
+    function formatNomorWA(raw) {
+      let num = String(raw || '').replace(/\D/g, '');
+      if (num.startsWith('0')) num = '62' + num.slice(1);
+      else if (num.startsWith('8')) num = '62' + num;
+      return num;
+    }
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.innerHTML = `<i class="fa-solid ${isError ? 'fa-circle-xmark text-rose-400' : 'fa-circle-check text-emerald-400'}"></i><span>${msg}</span>`;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3500);
+    }
+
+    function applyBrandingFromCache() {
+      const cached = JSON.parse(localStorage.getItem('simtasis_branding') || '{}');
+      if (cached.url_loading_512) {
+        const img = document.getElementById('splashImage');
+        img.src = cached.url_loading_512;
+        img.classList.remove('hidden');
+        document.getElementById('splashFallback').classList.add('hidden');
+      }
+      if (cached.nama_aplikasi) {
+        document.getElementById('splashAppName').textContent = cached.nama_aplikasi;
+        document.getElementById('loginAppTitle').textContent = cached.nama_aplikasi;
+        document.getElementById('navAppName').textContent = cached.nama_aplikasi;
+      }
+      if (cached.nama_sekolah) {
+        document.getElementById('splashSchoolName').textContent = cached.nama_sekolah;
+        document.getElementById('loginSchoolTitle').textContent = cached.nama_sekolah;
+      }
+      if (cached.url_icon_192) {
+        document.getElementById('appFavicon').href = cached.url_icon_192;
+        document.getElementById('appleTouchIcon').href = cached.url_icon_192;
+      }
+      if (cached.url_logo_sekolah) {
+        ['loginLogo', 'navLogo'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) { el.src = cached.url_logo_sekolah; el.classList.remove('hidden'); }
+        });
+        const fb = document.getElementById('loginLogoFallback');
+        if (fb) fb.classList.add('hidden');
+      }
+      const manifestObj = {
+        name: (cached.nama_aplikasi || 'SIMTASIS PRADA') + ' - ' + (cached.nama_sekolah || 'SDN Pruwatan 02'),
+        short_name: cached.nama_aplikasi || 'SIMTASIS',
+        start_url: window.location.href,
+        display: 'standalone',
+        background_color: '#0f766e',
+        theme_color: '#0f766e',
+        icons: []
+      };
+      if (cached.url_icon_192) manifestObj.icons.push({ src: cached.url_icon_192, sizes: '192x192', type: 'image/png' });
+      if (cached.url_loading_512) manifestObj.icons.push({ src: cached.url_loading_512, sizes: '512x512', type: 'image/png' });
+      const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+      document.getElementById('dynamicManifest').href = URL.createObjectURL(blob);
+    }
+
+    async function callGasPost(payload) {
+      const res = await fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function initApp() {
+      applyBrandingFromCache();
+      const bar = document.getElementById('splashBar');
+      const status = document.getElementById('splashStatus');
+
+      try {
+        bar.style.width = '65%';
+        const res = await fetch(GAS_URL + '?action=getInitData');
+        const json = await res.json();
+        if (json.status === 'ok') {
+          APP_STATE = Object.assign(APP_STATE, json.data);
+          localStorage.setItem('simtasis_branding', JSON.stringify(APP_STATE.config));
+          applyBrandingFromCache();
+        }
+        bar.style.width = '100%';
+        status.textContent = 'Siap digunakan!';
+      } catch (err) {
+        status.textContent = 'Memuat tampilan login...';
+      }
+
+      setTimeout(() => {
+        document.getElementById('splashScreen').classList.add('opacity-0', 'pointer-events-none');
+        setTimeout(() => document.getElementById('splashScreen').classList.add('hidden'), 500);
+        const savedUser = sessionStorage.getItem('simtasis_user');
+        if (savedUser) {
+          CURRENT_USER = JSON.parse(savedUser);
+          ACTIVE_WALI_NISN = CURRENT_USER.NISN || '';
+          enterApp();
+        } else {
+          document.getElementById('loginView').classList.remove('hidden');
+        }
+      }, 800);
+    }
+
+    function switchLoginTab(tab) {
+      const isStaf = tab === 'STAF';
+      document.getElementById('tabBtnStaf').className = isStaf ? 'py-3.5 text-center tab-active' : 'py-3.5 text-center text-slate-500';
+      document.getElementById('tabBtnWali').className = !isStaf ? 'py-3.5 text-center tab-active' : 'py-3.5 text-center text-slate-500';
+      document.getElementById('formLoginStaf').classList.toggle('hidden', !isStaf);
+      document.getElementById('formLoginWali').classList.toggle('hidden', isStaf);
+    }
+
+    async function handleLoginStaf(e) {
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+      try {
+        showToast('Memverifikasi akun...');
+        const res = await callGasPost({ action: 'loginStaf', username, password });
+        if (res.status !== 'ok') return showToast(res.message || 'Login gagal', true);
+        CURRENT_USER = res.user;
+        CURRENT_USER._secret = password;
+        sessionStorage.setItem('simtasis_user', JSON.stringify(CURRENT_USER));
+        await refreshAllData();
+        enterApp();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function handleLoginWali(e) {
+      e.preventDefault();
+      const nisn = document.getElementById('loginNisn').value.trim();
+      const pin = document.getElementById('loginPinWali').value.trim();
+      try {
+        showToast('Membuka buku tabungan anak...');
+        const res = await callGasPost({ action: 'loginWali', nisn, pin });
+        if (res.status !== 'ok') return showToast(res.message || 'NISN atau PIN tidak cocok', true);
+        CURRENT_USER = res.user;
+        CURRENT_USER._secret = pin;
+        ACTIVE_WALI_NISN = res.user.NISN;
+        sessionStorage.setItem('simtasis_user', JSON.stringify(CURRENT_USER));
+        await refreshAllData();
+        enterApp();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function logout() {
+      sessionStorage.removeItem('simtasis_user');
+      location.reload();
+    }
+
+    function resetIdleTimer() {
+      clearTimeout(IDLE_TIMER);
+      if (!CURRENT_USER) return;
+      IDLE_TIMER = setTimeout(() => {
+        document.getElementById('lockModal').classList.remove('hidden');
+      }, 5 * 60 * 1000);
+    }
+
+    function unlockSession() {
+      const inp = document.getElementById('unlockPasswordInput').value;
+      if (inp === CURRENT_USER._secret) {
+        document.getElementById('unlockPasswordInput').value = '';
+        document.getElementById('lockModal').classList.add('hidden');
+        resetIdleTimer();
+      } else {
+        showToast('Kata sandi atau PIN salah!', true);
+      }
+    }
+
+    ['click', 'keydown', 'touchstart'].forEach(evt => document.addEventListener(evt, resetIdleTimer));
+
+    async function refreshAllData() {
+      try {
+        const res = await fetch(GAS_URL + '?action=getInitData');
+        const json = await res.json();
+        if (json.status === 'ok') {
+          APP_STATE = Object.assign(APP_STATE, json.data);
+          renderMenuContent();
+          showToast('Data tersinkronisasi');
+        }
+      } catch (e) {
+        showToast('Gagal sinkronisasi data', true);
+      }
+    }
+
+    const ROLE_MENUS = {
+      'GURU_KELAS': [
+        { id: 'guru_tarian', label: 'TaRian & Penarikan Langsung', icon: 'fa-coins' },
+        { id: 'guru_setor', label: 'Setor BenTaRian & DanGiat', icon: 'fa-hand-holding-dollar' },
+        { id: 'guru_siswa', label: 'Data, Edit & Impor Siswa', icon: 'fa-users' },
+        { id: 'guru_tarik', label: 'Antrean Ajuan Wali', icon: 'fa-money-bill-transfer' }
+      ],
+      'BENTARIAN': [
+        { id: 'ben_verif', label: 'Verifikasi Setoran Guru', icon: 'fa-clipboard-check' },
+        { id: 'ben_tarik_langsung', label: 'Penarikan Langsung Siswa', icon: 'fa-hand-holding-hand' },
+        { id: 'ben_tarik', label: 'Antrean Ajuan Wali', icon: 'fa-money-bill-wave' },
+        { id: 'ben_rekap', label: 'Rekap TaRian Sekolah', icon: 'fa-chart-pie' }
+      ],
+      'BEN_SIDIA': [
+        { id: 'sidia_input', label: 'Simpanan Widya Wisata', icon: 'fa-bus' }
+      ],
+      'BEN_DANGIAT': [
+        { id: 'dangiat_kas', label: 'Kas Masuk & Keluar Kegiatan', icon: 'fa-calendar-check' }
+      ],
+      'BEN_SIDANUM': [
+        { id: 'sidanum_kas', label: 'Kas Masuk & Keluar Umum', icon: 'fa-vault' }
+      ],
+      'BEN_BOS': [
+        { id: 'bos_kas', label: 'Keuangan BOS', icon: 'fa-landmark' },
+        { id: 'laporan_bos', label: 'Cetak Lampiran BOS', icon: 'fa-print' }
+      ],
+      'KEPALA_SEKOLAH': [
+        { id: 'kepsek_dash', label: 'Dasbor Eksekutif', icon: 'fa-chart-line' },
+        { id: 'laporan_periode', label: 'Laporan Siswa & Lampiran BOS', icon: 'fa-print' }
+      ],
+      'WALI_MURID': [
+        { id: 'wali_buku', label: 'Buku Tabungan & WhatsApp', icon: 'fa-book-open' }
+      ],
+      'SUPERADMIN': [
+        { id: 'kepsek_dash', label: 'Ikhtisar Semua Kas', icon: 'fa-gauge-high' },
+        { id: 'guru_siswa', label: 'Data & Edit Siswa', icon: 'fa-users' },
+        { id: 'guru_tarian', label: 'Modul TaRian', icon: 'fa-coins' },
+        { id: 'ben_verif', label: 'Verif BenTaRian', icon: 'fa-clipboard-check' },
+        { id: 'sidia_input', label: 'Modul SiDia', icon: 'fa-bus' },
+        { id: 'dangiat_kas', label: 'Modul DanGiat', icon: 'fa-calendar-check' },
+        { id: 'sidanum_kas', label: 'Modul SiDanUm', icon: 'fa-vault' },
+        { id: 'bos_kas', label: 'Modul BOS', icon: 'fa-landmark' },
+        { id: 'laporan_periode', label: 'Laporan & Tutup Buku', icon: 'fa-print' },
+        { id: 'admin_sekolah', label: 'Identitas & Logo', icon: 'fa-school-flag' },
+        { id: 'admin_akun', label: 'Manajemen Akun', icon: 'fa-user-shield' }
+      ]
+    };
+
+    function enterApp() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('navPeriodeBadge').textContent =
+        `TA ${APP_STATE.config.tahun_ajaran_aktif || '2026/2027'} • Smt ${APP_STATE.config.semester_aktif || 'Ganjil'}`;
+      document.getElementById('navUserInfo').textContent =
+        `${CURRENT_USER.Nama_Lengkap} - ${CURRENT_USER.Peran}${CURRENT_USER.Kelas_Ampu && CURRENT_USER.Kelas_Ampu !== 'ALL' ? ' Kelas ' + CURRENT_USER.Kelas_Ampu : ''}`;
+
+      const menus = ROLE_MENUS[CURRENT_USER.Peran] || [];
+      ACTIVE_MENU = menus[0]?.id || '';
+      renderNavBar(menus);
+      renderMenuContent();
+      resetIdleTimer();
+    }
+
+    function renderNavBar(menus) {
+      const container = document.getElementById('roleNavItems');
+      container.innerHTML = menus.map(m => `
+        <button onclick="switchMenu('${m.id}')" class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 ${ACTIVE_MENU === m.id ? 'bg-amber-400 text-slate-950 font-extrabold' : 'text-teal-100 hover:bg-teal-800'}">
+          <i class="fa-solid ${m.icon}"></i><span>${m.label}</span>
+        </button>
+      `).join('');
+    }
+
+    function switchMenu(id) {
+      ACTIVE_MENU = id;
+      EDITING_SISWA = null;
+      EDITING_AKUN = null;
+      renderNavBar(ROLE_MENUS[CURRENT_USER.Peran] || []);
+      renderMenuContent();
+    }
+
+    function hitungSaldoSiswa(nisn, modul) {
+      const logs = modul === 'TARIAN' ? APP_STATE.logTarian : APP_STATE.logSidia;
+      return logs.reduce((acc, row) => {
+        if (String(row.NISN) !== String(nisn)) return acc;
+        const nom = Number(row.Nominal) || 0;
+        if (row.Jenis_Tx === 'SETOR' || row.Jenis_Tx === 'RALAT_TAMBAH') return acc + nom;
+        if (row.Jenis_Tx === 'TARIK' || row.Jenis_Tx === 'RALAT_KURANG') return acc - nom;
+        return acc;
+      }, 0);
+    }
+
+    function hitungKasGuruKelas(kelas) {
+      let masukDiGuru = 0;
+      let tarikLangsungGuru = 0;
+      let tarikDariBenTaRian = 0;
+
+      APP_STATE.logTarian.forEach(r => {
+        if (String(r.Kelas) !== String(kelas)) return;
+        const nom = Number(r.Nominal) || 0;
+        const posKas = r.Status_Posisi_Kas || 'GURU';
+        if (r.Jenis_Tx === 'SETOR' || r.Jenis_Tx === 'RALAT_TAMBAH') {
+          masukDiGuru += nom;
+        } else if (r.Jenis_Tx === 'TARIK' || r.Jenis_Tx === 'RALAT_KURANG') {
+          if (posKas === 'BENTARIAN') tarikDariBenTaRian += nom;
+          else tarikLangsungGuru += nom;
+        }
+      });
+
+      const sudahVerif = APP_STATE.setoranGuru
+        .filter(s => String(s.Kelas) === String(kelas) && s.Status_Verifikasi === 'TERVERIFIKASI')
+        .reduce((a, b) => a + (Number(b.Nominal_Setor) || 0), 0);
+      const menungguVerif = APP_STATE.setoranGuru
+        .filter(s => String(s.Kelas) === String(kelas) && s.Status_Verifikasi === 'MENUNGGU')
+        .reduce((a, b) => a + (Number(b.Nominal_Setor) || 0), 0);
+
+      return {
+        diTangan: masukDiGuru - tarikLangsungGuru - sudahVerif - menungguVerif,
+        menungguVerif,
+        dititipkanBenTaRian: sudahVerif - tarikDariBenTaRian
+      };
+    }
+
+    function renderMenuContent() {
+      const main = document.getElementById('mainContent');
+      switch (ACTIVE_MENU) {
+        case 'guru_tarian': main.innerHTML = viewGuruTarian(); break;
+        case 'guru_setor': main.innerHTML = viewGuruSetor(); break;
+        case 'guru_siswa': main.innerHTML = viewGuruSiswa(); break;
+        case 'guru_tarik': main.innerHTML = viewAntreanTarik(true); break;
+        case 'ben_verif': main.innerHTML = viewBenTaRianVerif(); break;
+        case 'ben_tarik_langsung': main.innerHTML = viewBenTaRianTarikLangsung(); break;
+        case 'ben_tarik': main.innerHTML = viewAntreanTarik(false); break;
+        case 'ben_rekap': main.innerHTML = viewBenTaRianRekap(); break;
+        case 'sidia_input': main.innerHTML = viewSiDiaInput(); break;
+        case 'dangiat_kas': main.innerHTML = viewKasUmum('DANGIAT'); break;
+        case 'sidanum_kas': main.innerHTML = viewKasUmum('SIDANUM'); break;
+        case 'bos_kas': main.innerHTML = viewKeuanganBos(); break;
+        case 'laporan_bos': LAPORAN_TAB = 'BOS'; main.innerHTML = viewLaporanPeriode(); break;
+        case 'kepsek_dash': main.innerHTML = viewKepsekDash(); break;
+        case 'laporan_periode': main.innerHTML = viewLaporanPeriode(); break;
+        case 'wali_buku': main.innerHTML = viewWaliMurid(); break;
+        case 'admin_sekolah': main.innerHTML = viewAdminSekolah(); break;
+        case 'admin_akun': main.innerHTML = viewAdminAkun(); break;
+        default: main.innerHTML = '<div class="p-8 text-center text-slate-500">Pilih menu di atas.</div>';
+      }
+    }
+
+    // =========================================================================
+    // A. MODUL GURU KELAS: INPUT MASSAL & PENARIKAN LANGSUNG
+    // =========================================================================
+    function viewGuruTarian() {
+      const kelas = CURRENT_USER.Peran === 'SUPERADMIN' ? (document.getElementById('filterKelasAdmin')?.value || '1') : CURRENT_USER.Kelas_Ampu;
+      const kas = hitungKasGuruKelas(kelas);
+      const siswaKelas = APP_STATE.siswa.filter(s => String(s.Kelas) === String(kelas) && s.Status_Siswa === 'AKTIF');
+      const logKelas = APP_STATE.logTarian.filter(l => String(l.Kelas) === String(kelas)).slice().reverse();
+
+      const todayStr = new Date().toLocaleDateString('id-ID');
+      const txHariIni = logKelas.filter(l => new Date(l.Waktu).toLocaleDateString('id-ID') === todayStr && l.Jenis_Tx === 'SETOR');
+      const totalHariIni = txHariIni.reduce((a, b) => a + (Number(b.Nominal) || 0), 0);
+
+      return `
+        <div class="space-y-6">
+          ${CURRENT_USER.Peran === 'SUPERADMIN' ? `
+            <div class="bg-white p-4 rounded-2xl border flex items-center gap-3">
+              <span class="text-xs font-bold">Pilih Rombel Kelas:</span>
+              <select id="filterKelasAdmin" onchange="renderMenuContent()" class="border rounded-xl px-3 py-1.5 text-sm font-bold">
+                ${[1,2,3,4,5,6].map(k => `<option value="${k}" ${String(k)===String(kelas)?'selected':''}>Kelas ${k}</option>`).join('')}
+              </select>
+            </div>` : ''}
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-gradient-to-br from-amber-500 to-orange-600 text-white p-5 rounded-2xl shadow-md">
+              <div class="text-xs uppercase font-bold opacity-90">Uang di Tangan Guru - Kelas ${kelas}</div>
+              <div class="text-2xl font-extrabold mt-1">${rp(kas.diTangan)}</div>
+              <div class="text-[11px] mt-2 opacity-90"><i class="fa-solid fa-wallet mr-1"></i>Tersedia untuk setor BenTaRian / tarik langsung</div>
+            </div>
+            <div class="bg-gradient-to-br from-teal-700 to-emerald-800 text-white p-5 rounded-2xl shadow-md">
+              <div class="text-xs uppercase font-bold opacity-90">Saldo Terverifikasi di BenTaRian</div>
+              <div class="text-2xl font-extrabold mt-1">${rp(kas.dititipkanBenTaRian)}</div>
+              <div class="text-[11px] mt-2 opacity-90"><i class="fa-solid fa-circle-check mr-1"></i>Sudah dititipkan ke bendahara</div>
+            </div>
+            <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
+              <div class="text-xs uppercase font-bold text-slate-500">Rekap Setoran Hari Ini (${todayStr})</div>
+              <div class="text-2xl font-extrabold text-emerald-700 mt-1">${rp(totalHariIni)}</div>
+              <div class="text-[11px] text-slate-500 font-semibold mt-2"><i class="fa-solid fa-users mr-1"></i>${txHariIni.length} transaksi masuk hari ini</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-rose-200 p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="font-extrabold text-sm text-rose-800"><i class="fa-solid fa-hand-holding-hand mr-1.5"></i>Berikan Dana Tunai Langsung ke Siswa (Dari Uang di Tangan Guru)</h3>
+                <p class="text-xs text-slate-500">Memotong saldo TaRian siswa dan langsung mengurangi <strong>Uang di Tangan Guru</strong> tanpa melewati BenTaRian.</p>
+              </div>
+              <span class="text-xs font-extrabold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">Maksimal Kas Guru: ${rp(kas.diTangan)}</span>
+            </div>
+            <form onsubmit="submitTarikLangsungGuru(event, '${kelas}', ${kas.diTangan})" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+              <select id="guruTarikSiswa" required class="border rounded-xl px-3 py-2.5 font-semibold">
+                <option value="">-- Pilih Siswa Kelas ${kelas} --</option>
+                ${siswaKelas.map(s => `<option value="${s.NISN}|${esc(s.Nama_Siswa)}">${s.Nama_Siswa} (Saldo: ${rp(hitungSaldoSiswa(s.NISN,'TARIAN'))})</option>`).join('')}
+              </select>
+              <input type="number" id="guruTarikNominal" required min="1000" placeholder="Nominal Penarikan (Rp)" class="border rounded-xl px-3 py-2.5 font-extrabold" />
+              <input type="text" id="guruTarikKet" placeholder="Keterangan (Misal: Diambil orang tua)" class="border rounded-xl px-3 py-2.5" />
+              <button type="submit" class="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">Cairkan dari Kas Guru</button>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
+              <div>
+                <h3 class="font-extrabold text-slate-800 text-base">Input Cepat Tabungan Harian - Kelas ${kelas}</h3>
+                <p class="text-xs text-slate-500">Ketuk tombol nominal cepat di samping nama siswa yang menabung hari ini, lalu simpan sekaligus.</p>
+              </div>
+              <button onclick="simpanTaRianMassal('${kelas}')" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold shadow-md">
+                <i class="fa-solid fa-floppy-disk mr-1.5"></i>Simpan Semua Input
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="bg-slate-100 text-slate-600 text-xs uppercase">
+                  <tr>
+                    <th class="py-3 px-4 text-left">Nama Siswa</th>
+                    <th class="py-3 px-4 text-right">Saldo TaRian</th>
+                    <th class="py-3 px-4 text-left">Nominal Cepat</th>
+                    <th class="py-3 px-4 text-right">Input Hari Ini</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${siswaKelas.length === 0 ? `<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada data siswa di Kelas ${kelas}.</td></tr>` :
+                    siswaKelas.map(s => {
+                      const val = BULK_TARIAN[s.NISN] || 0;
+                      const saldo = hitungSaldoSiswa(s.NISN, 'TARIAN');
+                      return `
+                        <tr class="hover:bg-teal-50/40">
+                          <td class="py-3 px-4">
+                            <div class="font-bold text-slate-800">${s.Nama_Siswa}</div>
+                            <div class="text-[11px] text-slate-400">NISN: ${s.NISN}</div>
+                          </td>
+                          <td class="py-3 px-4 text-right font-bold text-teal-800">${rp(saldo)}</td>
+                          <td class="py-3 px-4">
+                            <div class="flex flex-wrap gap-1.5">
+                              ${[2000, 5000, 10000, 20000].map(nom => `
+                                <button type="button" onclick="tambahCepat('${s.NISN}', ${nom})" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold">+${nom/1000}rb</button>
+                              `).join('')}
+                              <button type="button" onclick="setCepat('${s.NISN}', 0)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs">Reset</button>
+                            </div>
+                          </td>
+                          <td class="py-3 px-4 text-right">
+                            <input type="number" id="inp_tarian_${s.NISN}" value="${val || ''}" onchange="setCepat('${s.NISN}', this.value)" placeholder="0" class="w-28 px-3 py-1.5 border border-slate-300 rounded-xl text-right font-extrabold text-slate-800 focus:ring-2 focus:ring-teal-600 outline-none" />
+                          </td>
+                        </tr>`;
+                    }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b bg-slate-50 font-extrabold text-sm text-slate-800">
+              <i class="fa-solid fa-clock-rotate-left mr-1.5 text-teal-700"></i>Log Transaksi Terbaru Kelas ${kelas} - Anti-Hapus
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-100 text-slate-600 uppercase">
+                  <tr>
+                    <th class="py-2.5 px-4 text-left">Waktu / ID</th>
+                    <th class="py-2.5 px-4 text-left">Siswa</th>
+                    <th class="py-2.5 px-4 text-left">Jenis & Pos Kas</th>
+                    <th class="py-2.5 px-4 text-right">Nominal</th>
+                    <th class="py-2.5 px-4 text-left">Keterangan</th>
+                    <th class="py-2.5 px-4 text-center">Koreksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y">
+                  ${logKelas.slice(0, 25).map(l => `
+                    <tr class="${String(l.Jenis_Tx).includes('RALAT') ? 'bg-amber-50/70' : ''}">
+                      <td class="py-2.5 px-4">
+                        <div class="font-semibold">${new Date(l.Waktu).toLocaleString('id-ID')}</div>
+                        <div class="text-[10px] text-slate-400">${l.ID_Tx}</div>
+                      </td>
+                      <td class="py-2.5 px-4 font-bold">${l.Nama_Siswa}</td>
+                      <td class="py-2.5 px-4">
+                        <span class="px-2 py-0.5 rounded-full font-bold ${l.Jenis_Tx==='SETOR'||l.Jenis_Tx==='RALAT_TAMBAH' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${l.Jenis_Tx}</span>
+                        <span class="text-[10px] text-slate-500 ml-1">(${l.Status_Posisi_Kas || 'GURU'})</span>
+                      </td>
+                      <td class="py-2.5 px-4 text-right font-extrabold">${rp(l.Nominal)}</td>
+                      <td class="py-2.5 px-4 text-slate-600">${l.Keterangan}</td>
+                      <td class="py-2.5 px-4 text-center">
+                        <button onclick="openRalatModal('TARIAN','${l.ID_Tx}','${l.NISN}','${esc(l.Nama_Siswa)}','${l.Kelas}','${l.Status_Posisi_Kas || 'GURU'}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold">
+                          <i class="fa-solid fa-pen-to-square mr-1"></i>Ralat
+                        </button>
+                      </td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function submitTarikLangsungGuru(e, kelas, kasDiTangan) {
+      e.preventDefault();
+      const val = document.getElementById('guruTarikSiswa').value;
+      if (!val) return;
+      const [nisn, nama_siswa] = val.split('|');
+      const nominal = Number(document.getElementById('guruTarikNominal').value);
+      const saldoSiswa = hitungSaldoSiswa(nisn, 'TARIAN');
+
+      if (nominal > saldoSiswa) return showToast(`Saldo tabungan ${nama_siswa} tidak mencukupi (${rp(saldoSiswa)})`, true);
+      if (nominal > kasDiTangan) return showToast(`Uang di tangan guru tidak mencukupi (${rp(kasDiTangan)})`, true);
+
+      const res = await callGasPost({
+        action: 'catatTransaksi',
+        modul: 'TARIAN',
+        nisn, nama_siswa, kelas,
+        jenis_tx: 'TARIK',
+        nominal,
+        status_kas: 'GURU',
+        keterangan: document.getElementById('guruTarikKet').value || 'Penarikan tunai langsung lewat Guru Kelas',
+        input_oleh: CURRENT_USER.Nama_Lengkap
+      });
+      if (res.status === 'ok') {
+        showToast('Penarikan tunai langsung berhasil dicatat!');
+        await refreshAllData();
+      }
+    }
+
+    function tambahCepat(nisn, nominal) {
+      BULK_TARIAN[nisn] = (Number(BULK_TARIAN[nisn]) || 0) + nominal;
+      const inp = document.getElementById('inp_tarian_' + nisn);
+      if (inp) inp.value = BULK_TARIAN[nisn];
+    }
+
+    function setCepat(nisn, val) {
+      BULK_TARIAN[nisn] = Number(val) || 0;
+      const inp = document.getElementById('inp_tarian_' + nisn);
+      if (inp) inp.value = BULK_TARIAN[nisn] || '';
+    }
+
+    async function simpanTaRianMassal(kelas) {
+      const entries = Object.keys(BULK_TARIAN)
+        .filter(nisn => Number(BULK_TARIAN[nisn]) > 0)
+        .map(nisn => {
+          const s = APP_STATE.siswa.find(x => String(x.NISN) === String(nisn));
+          return {
+            nisn,
+            nama_siswa: s ? s.Nama_Siswa : '',
+            kelas,
+            jenis_tx: 'SETOR',
+            nominal: Number(BULK_TARIAN[nisn]),
+            keterangan: 'Setoran tabungan harian'
+          };
+        });
+
+      if (entries.length === 0) return showToast('Belum ada nominal tabungan yang diisi', true);
+      try {
+        showToast(`Menyimpan ${entries.length} transaksi...`);
+        const res = await callGasPost({
+          action: 'catatTaRianMassal',
+          entries,
+          input_oleh: CURRENT_USER.Nama_Lengkap
+        });
+        if (res.status === 'ok') {
+          BULK_TARIAN = {};
+          showToast('Berhasil menyimpan tabungan massal!');
+          await refreshAllData();
+        } else {
+          showToast(res.message, true);
+        }
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    // =========================================================================
+    // B. SETOR KE BENTARIAN & KE DANGIAT
+    // =========================================================================
+    function viewGuruSetor() {
+      const kelas = CURRENT_USER.Kelas_Ampu === 'ALL' ? '1' : CURRENT_USER.Kelas_Ampu;
+      const kas = hitungKasGuruKelas(kelas);
+      const pecahan = [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500];
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <h3 class="font-extrabold text-base text-slate-800"><i class="fa-solid fa-hand-holding-dollar text-teal-700 mr-2"></i>Titipkan Uang TaRian ke BenTaRian</h3>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex justify-between items-center">
+              <span class="text-xs font-bold text-amber-900">Uang di Tangan Anda Saat Ini:</span>
+              <span class="text-lg font-extrabold text-amber-700">${rp(kas.diTangan)}</span>
+            </div>
+
+            <div class="border rounded-xl p-3 bg-slate-50">
+              <div class="text-xs font-bold text-slate-700 mb-2">Kalkulator Hitung Pecahan Uang Fisik:</div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                ${pecahan.map(p => `
+                  <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border">
+                    <span class="font-semibold">${rp(p)}</span>
+                    <input type="number" min="0" data-pecahan="${p}" oninput="hitungKalkulatorUang(${kas.diTangan})" placeholder="0" class="pecahan-inp w-16 text-right border rounded px-1.5 py-0.5 font-bold" />
+                  </div>`).join('')}
+              </div>
+              <div class="mt-3 pt-2 border-t flex justify-between items-center text-xs">
+                <span>Total Uang Fisik Dihitung:</span>
+                <strong id="totalFisikText" class="text-sm text-teal-800">Rp 0</strong>
+              </div>
+              <div id="statusCocokUang" class="text-[11px] font-bold mt-1 text-slate-500">Isi jumlah lembar atau koin untuk mencocokkan.</div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nominal yang Disetorkan ke BenTaRian</label>
+              <input type="number" id="nominalSetorBenTaRian" value="${kas.diTangan > 0 ? kas.diTangan : ''}" class="w-full px-4 py-2.5 border rounded-xl font-extrabold text-base" />
+            </div>
+            <button onclick="kirimSetoranBenTaRian('${kelas}')" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm">
+              Ajukan Serah Terima ke BenTaRian
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <h3 class="font-extrabold text-base text-slate-800"><i class="fa-solid fa-calendar-plus text-indigo-700 mr-2"></i>Setor Dana Kegiatan ke Bendahara DanGiat</h3>
+            <p class="text-xs text-slate-500">Pencatatan penyerahan iuran atau dana kegiatan kelas ke Bendahara DanGiat.</p>
+            <form onsubmit="kirimSetoranDanGiat(event, '${kelas}')" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Uraian Kegiatan</label>
+                <input type="text" id="uraianSetorDangiat" required placeholder="Contoh: Dana Kegiatan Lomba Pramuka Kelas ${kelas}" class="w-full px-3.5 py-2.5 border rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nominal Setoran</label>
+                <input type="number" id="nominalSetorDangiat" required min="1000" placeholder="Contoh: 250000" class="w-full px-3.5 py-2.5 border rounded-xl text-sm font-bold" />
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-sm">
+                Catat Setoran ke DanGiat
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function hitungKalkulatorUang(target) {
+      let total = 0;
+      document.querySelectorAll('.pecahan-inp').forEach(inp => {
+        total += (Number(inp.dataset.pecahan) || 0) * (Number(inp.value) || 0);
+      });
+      document.getElementById('totalFisikText').textContent = rp(total);
+      document.getElementById('nominalSetorBenTaRian').value = total;
+      const st = document.getElementById('statusCocokUang');
+      if (total === target) {
+        st.className = 'text-xs font-extrabold mt-1 text-emerald-700';
+        st.textContent = 'COCOK 100% dengan catatan uang di tangan guru!';
+      } else {
+        st.className = 'text-xs font-bold mt-1 text-rose-600';
+        st.textContent = `Selisih ${rp(total - target)} dari catatan uang di tangan.`;
+      }
+    }
+
+    async function kirimSetoranBenTaRian(kelas) {
+      const nominal = Number(document.getElementById('nominalSetorBenTaRian').value);
+      if (!nominal || nominal <= 0) return showToast('Nominal setor tidak valid', true);
+      const rincian = [];
+      document.querySelectorAll('.pecahan-inp').forEach(inp => {
+        if (Number(inp.value) > 0) rincian.push(`${rp(inp.dataset.pecahan)}x${inp.value}`);
+      });
+      const res = await callGasPost({
+        action: 'ajukanSetorBenTaRian',
+        kelas,
+        nama_guru: CURRENT_USER.Nama_Lengkap,
+        nominal_setor: nominal,
+        rincian_pecahan: rincian.join(', ') || 'Tunai langsung'
+      });
+      if (res.status === 'ok') {
+        showToast('Pengajuan setor terkirim ke BenTaRian');
+        await refreshAllData();
+      }
+    }
+
+    async function kirimSetoranDanGiat(e, kelas) {
+      e.preventDefault();
+      const res = await callGasPost({
+        action: 'catatKasUmum',
+        modul: 'DANGIAT',
+        arus: 'MASUK',
+        sumber: 'Kelas ' + kelas,
+        uraian: document.getElementById('uraianSetorDangiat').value,
+        nominal: Number(document.getElementById('nominalSetorDangiat').value),
+        input_oleh: CURRENT_USER.Nama_Lengkap
+      });
+      if (res.status === 'ok') {
+        showToast('Setoran dana kegiatan berhasil dicatat');
+        await refreshAllData();
+      }
+    }
+
+    // =========================================================================
+    // C. KELOLA, EDIT & IMPOR SISWA ROMBEL (GURU KELAS & SUPERADMIN)
+    // =========================================================================
+    function viewGuruSiswa() {
+      const isAdmin = CURRENT_USER.Peran === 'SUPERADMIN' || CURRENT_USER.Kelas_Ampu === 'ALL';
+      const kelas = isAdmin ? (document.getElementById('filterKelasSiswaAdmin')?.value || '1') : CURRENT_USER.Kelas_Ampu;
+      const siswaKelas = APP_STATE.siswa.filter(s => String(s.Kelas) === String(kelas));
+      const ed = EDITING_SISWA || {};
+
+      return `
+        <div class="space-y-4">
+          ${isAdmin ? `
+            <div class="bg-white p-4 rounded-2xl border flex items-center gap-3">
+              <span class="text-xs font-bold">Pilih Kelas Rombel:</span>
+              <select id="filterKelasSiswaAdmin" onchange="EDITING_SISWA=null; renderMenuContent()" class="border rounded-xl px-3 py-1.5 text-sm font-bold">
+                ${[1,2,3,4,5,6].map(k => `<option value="${k}" ${String(k)===String(kelas)?'selected':''}>Kelas ${k}</option>`).join('')}
+              </select>
+            </div>` : ''}
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="space-y-6">
+              <div class="bg-white rounded-2xl border ${ed.NISN ? 'border-amber-400 ring-2 ring-amber-100' : ''} p-5 shadow-sm space-y-3">
+                <div class="flex justify-between items-center">
+                  <h3 class="font-extrabold text-sm text-slate-800">
+                    ${ed.NISN ? `Ubah Data Siswa: ${ed.Nama_Siswa}` : `Tambah Siswa Kelas ${kelas}`}
+                  </h3>
+                  ${ed.NISN ? `<button type="button" onclick="EDITING_SISWA=null; renderMenuContent()" class="text-xs font-bold text-rose-600">Batal Edit</button>` : ''}
+                </div>
+                <form onsubmit="simpanSiswaBaru(event, '${kelas}')" class="space-y-3 text-xs">
+                  <div>
+                    <label class="font-bold block mb-1">NISN Siswa</label>
+                    <input id="swNisn" required value="${ed.NISN || ''}" class="w-full border rounded-xl px-3 py-2 font-mono" />
+                  </div>
+                  <div>
+                    <label class="font-bold block mb-1">Nama Lengkap Siswa</label>
+                    <input id="swNama" required value="${ed.Nama_Siswa || ''}" class="w-full border rounded-xl px-3 py-2 font-bold" />
+                  </div>
+                  ${ed.NISN && isAdmin ? `
+                    <div>
+                      <label class="font-bold block mb-1">Pindah Kelas</label>
+                      <select id="swKelasEdit" class="w-full border rounded-xl px-3 py-2 font-bold">
+                        ${[1,2,3,4,5,6].map(k => `<option value="${k}" ${String(k)===String(ed.Kelas)?'selected':''}>Kelas ${k}</option>`).join('')}
+                      </select>
+                    </div>` : ''}
+                  <div>
+                    <label class="font-bold block mb-1">Nama Wali Murid</label>
+                    <input id="swWali" required value="${ed.Nama_Wali || ''}" class="w-full border rounded-xl px-3 py-2" />
+                  </div>
+                  <div>
+                    <label class="font-bold block mb-1">No. WhatsApp Wali</label>
+                    <input id="swWa" value="${ed.No_WA_Wali || ''}" placeholder="08xxxxxxxxxx" class="w-full border rounded-xl px-3 py-2" />
+                  </div>
+                  <div>
+                    <label class="font-bold block mb-1">PIN Login Wali</label>
+                    <input id="swPin" required value="${ed.PIN_Wali || '123456'}" class="w-full border rounded-xl px-3 py-2 font-bold" />
+                  </div>
+                  <button type="submit" class="w-full py-2.5 rounded-xl ${ed.NISN ? 'bg-amber-600 hover:bg-amber-700' : 'bg-teal-700 hover:bg-teal-800'} text-white font-bold">
+                    ${ed.NISN ? 'Simpan Perubahan Siswa' : 'Simpan Siswa Baru'}
+                  </button>
+                </form>
+              </div>
+
+              ${!ed.NISN ? `
+                <div class="bg-white rounded-2xl border p-5 shadow-sm space-y-3">
+                  <h3 class="font-extrabold text-sm text-emerald-800"><i class="fa-solid fa-file-excel mr-1.5"></i>Impor Massal dari Excel</h3>
+                  <p class="text-[11px] text-slate-500">Salin 4 kolom dari Excel (<strong>NISN | Nama Siswa | Nama Wali | No WA</strong>) lalu tempel di bawah:</p>
+                  <textarea id="bulkSiswaPaste" rows="4" placeholder="0123456789&#9;Ahmad Fauzi&#9;Bapak Hendra&#9;08123456789" class="w-full border rounded-xl p-2.5 text-xs font-mono"></textarea>
+                  <button onclick="prosesImporSiswaExcel('${kelas}')" class="w-full py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Impor Semua Baris</button>
+                </div>` : ''}
+            </div>
+
+            <div class="lg:col-span-2 bg-white rounded-2xl border shadow-sm overflow-hidden">
+              <div class="p-4 border-b bg-slate-50 font-extrabold text-sm">Daftar Siswa Rombel Kelas ${kelas} (${siswaKelas.length} Siswa)</div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                  <thead class="bg-slate-100 uppercase text-slate-600">
+                    <tr>
+                      <th class="py-2.5 px-4 text-left">NISN</th>
+                      <th class="py-2.5 px-4 text-left">Nama Siswa</th>
+                      <th class="py-2.5 px-4 text-left">Wali & WA</th>
+                      <th class="py-2.5 px-4 text-center">PIN</th>
+                      <th class="py-2.5 px-4 text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y">
+                    ${siswaKelas.length === 0 ? `<tr><td colspan="5" class="p-6 text-center text-slate-400">Belum ada data siswa di Kelas ${kelas}.</td></tr>` :
+                      siswaKelas.map(s => `
+                        <tr class="${EDITING_SISWA && String(EDITING_SISWA.NISN)===String(s.NISN) ? 'bg-amber-50' : ''}">
+                          <td class="py-2.5 px-4 font-mono">${s.NISN}</td>
+                          <td class="py-2.5 px-4 font-bold">${s.Nama_Siswa}</td>
+                          <td class="py-2.5 px-4">${s.Nama_Wali} - ${s.No_WA_Wali || '-'}</td>
+                          <td class="py-2.5 px-4 text-center font-mono bg-slate-50">${s.PIN_Wali}</td>
+                          <td class="py-2.5 px-4 text-center">
+                            <button onclick="mulaiEditSiswa('${esc(s.NISN)}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold">
+                              <i class="fa-solid fa-pen mr-1"></i>Edit
+                            </button>
+                          </td>
+                        </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function mulaiEditSiswa(nisn) {
+      EDITING_SISWA = APP_STATE.siswa.find(s => String(s.NISN).trim() === String(nisn).trim()) || null;
+      renderMenuContent();
+    }
+
+    async function simpanSiswaBaru(e, kelasDefault) {
+      e.preventDefault();
+      const isEdit = Boolean(EDITING_SISWA && EDITING_SISWA.NISN);
+      const kelasEl = document.getElementById('swKelasEdit');
+      const kelas = kelasEl ? kelasEl.value : kelasDefault;
+
+      const payload = {
+        action: isEdit ? 'editSiswa' : 'simpanSiswa',
+        nisn_lama: isEdit ? EDITING_SISWA.NISN : '',
+        nisn: document.getElementById('swNisn').value.trim(),
+        nama_siswa: document.getElementById('swNama').value.trim(),
+        kelas,
+        nama_wali: document.getElementById('swWali').value.trim(),
+        no_wa: document.getElementById('swWa').value.trim(),
+        pin_wali: document.getElementById('swPin').value.trim(),
+        updated_by: CURRENT_USER.Nama_Lengkap
+      };
+
+      showToast(isEdit ? 'Menyimpan perubahan siswa...' : 'Menyimpan siswa baru...');
+      const res = await callGasPost(payload);
+      if (res.status === 'ok') {
+        EDITING_SISWA = null;
+        showToast(res.message || 'Data siswa berhasil disimpan');
+        await refreshAllData();
+      } else {
+        showToast(res.message || 'Gagal menyimpan data siswa', true);
+      }
+    }
+
+    async function prosesImporSiswaExcel(kelas) {
+      const raw = document.getElementById('bulkSiswaPaste').value.trim();
+      if (!raw) return showToast('Tempel data dari Excel terlebih dahulu', true);
+      const lines = raw.split(/\r?\n/).filter(l => l.trim());
+      const list = lines.map(line => {
+        const cols = line.split(/\t|;/);
+        return {
+          nisn: (cols[0] || '').trim(),
+          nama_siswa: (cols[1] || '').trim(),
+          nama_wali: (cols[2] || 'Wali Murid').trim(),
+          no_wa: (cols[3] || '').trim(),
+          pin_wali: '123456'
+        };
+      }).filter(x => x.nisn && x.nama_siswa);
+
+      if (list.length === 0) return showToast('Format kolom tidak terbaca', true);
+      showToast(`Mengimpor ${list.length} siswa...`);
+      const res = await callGasPost({
+        action: 'imporSiswaMassal',
+        kelas,
+        list,
+        input_oleh: CURRENT_USER.Nama_Lengkap
+      });
+      if (res.status === 'ok') {
+        showToast(`Berhasil mengimpor ${res.count} siswa!`);
+        await refreshAllData();
+      }
+    }
+
+    // =========================================================================
+    // D. BENTARIAN: VERIFIKASI, PENARIKAN LANGSUNG & REKAP
+    // =========================================================================
+    function viewBenTaRianVerif() {
+      const list = APP_STATE.setoranGuru.slice().reverse();
+      return `
+        <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
+          <div class="p-4 border-b bg-slate-50">
+            <h3 class="font-extrabold text-base text-slate-800">Verifikasi Setoran Uang Fisik Guru Kelas</h3>
+            <p class="text-xs text-slate-500">Klik Verifikasi setelah menerima uang fisik dan mencocokkan pecahan.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-100 uppercase text-slate-600">
+                <tr>
+                  <th class="py-3 px-4 text-left">Waktu Ajuan</th>
+                  <th class="py-3 px-4 text-left">Kelas / Guru</th>
+                  <th class="py-3 px-4 text-left">Rincian Pecahan</th>
+                  <th class="py-3 px-4 text-right">Nominal Setor</th>
+                  <th class="py-3 px-4 text-center">Status / Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y">
+                ${list.map(s => `
+                  <tr>
+                    <td class="py-3 px-4">${new Date(s.Waktu_Ajuan).toLocaleString('id-ID')}</td>
+                    <td class="py-3 px-4 font-bold">Kelas ${s.Kelas} — ${s.Nama_Guru}</td>
+                    <td class="py-3 px-4 text-slate-600">${s.Rincian_Pecahan}</td>
+                    <td class="py-3 px-4 text-right font-extrabold text-teal-800">${rp(s.Nominal_Setor)}</td>
+                    <td class="py-3 px-4 text-center">
+                      ${s.Status_Verifikasi === 'MENUNGGU' ? `
+                        <button onclick="verifSetor('${s.ID_Setor}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                          <i class="fa-solid fa-check mr-1"></i>Verifikasi Terima
+                        </button>` : `<span class="px-2.5 py-1 rounded-full bg-teal-100 text-teal-800 font-bold">TERVERIFIKASI - ${s.Verifikator}</span>`}
+                    </td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    async function verifSetor(idSetor) {
+      const res = await callGasPost({
+        action: 'verifikasiSetoran',
+        id_setor: idSetor,
+        verifikator: CURRENT_USER.Nama_Lengkap
+      });
+      if (res.status === 'ok') {
+        showToast('Setoran guru terverifikasi!');
+        await refreshAllData();
+      }
+    }
+
+    function viewBenTaRianTarikLangsung() {
+      const kelasSel = document.getElementById('benTarikKelas')?.value || '1';
+      const siswaKelas = APP_STATE.siswa.filter(s => String(s.Kelas) === String(kelasSel) && s.Status_Siswa === 'AKTIF');
+      const kasKelas = hitungKasGuruKelas(kelasSel);
+
+      return `
+        <div class="max-w-xl mx-auto bg-white rounded-2xl border p-6 shadow-sm space-y-4">
+          <h3 class="font-extrabold text-base text-slate-800"><i class="fa-solid fa-hand-holding-hand text-teal-700 mr-2"></i>Penarikan Tunai Langsung oleh BenTaRian</h3>
+          <p class="text-xs text-slate-500">Digunakan jika wali murid mengambil tabungan TaRian langsung ke Bendahara dari kas kelas yang sudah disetorkan.</p>
+          <div class="bg-teal-50 border border-teal-200 p-3 rounded-xl flex justify-between items-center text-xs">
+            <span>Kas Kelas ${kelasSel} Tersedia di BenTaRian:</span>
+            <strong class="text-sm text-teal-900">${rp(kasKelas.dititipkanBenTaRian)}</strong>
+          </div>
+          <form onsubmit="submitTarikLangsungBen(event, ${kasKelas.dititipkanBenTaRian})" class="space-y-3 text-xs">
+            <div>
+              <label class="font-bold block mb-1">1. Pilih Kelas</label>
+              <select id="benTarikKelas" onchange="renderMenuContent()" class="w-full border rounded-xl px-3 py-2.5 font-bold">
+                ${[1,2,3,4,5,6].map(k => `<option value="${k}" ${String(k)===String(kelasSel)?'selected':''}>Kelas ${k}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="font-bold block mb-1">2. Pilih Nama Siswa</label>
+              <select id="benTarikSiswa" required class="w-full border rounded-xl px-3 py-2.5 font-semibold">
+                <option value="">-- Pilih Siswa Kelas ${kelasSel} --</option>
+                ${siswaKelas.map(s => `<option value="${s.NISN}|${esc(s.Nama_Siswa)}|${s.Kelas}">${s.Nama_Siswa} (Saldo: ${rp(hitungSaldoSiswa(s.NISN,'TARIAN'))})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="font-bold block mb-1">3. Nominal Penarikan (Rp)</label>
+              <input type="number" id="benTarikNominal" required min="1000" class="w-full border rounded-xl px-3 py-2.5 text-sm font-extrabold" />
+            </div>
+            <div>
+              <label class="font-bold block mb-1">Keterangan</label>
+              <input type="text" id="benTarikKet" placeholder="Contoh: Pengambilan tunai langsung di ruang bendahara" class="w-full border rounded-xl px-3 py-2.5" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm">Catat Pencairan BenTaRian</button>
+          </form>
+        </div>`;
+    }
+
+    async function submitTarikLangsungBen(e, kasBenKelas) {
+      e.preventDefault();
+      const [nisn, nama_siswa, kelas] = document.getElementById('benTarikSiswa').value.split('|');
+      const nominal = Number(document.getElementById('benTarikNominal').value);
+      const saldoSiswa = hitungSaldoSiswa(nisn, 'TARIAN');
+
+      if (nominal > saldoSiswa) return showToast(`Saldo siswa tidak cukup (${rp(saldoSiswa)})`, true);
+      if (nominal > kasBenKelas) return showToast(`Kas kelas ${kelas} di BenTaRian tidak cukup (${rp(kasBenKelas)})`, true);
+
+      const res = await callGasPost({
+        action: 'catatTransaksi',
+        modul: 'TARIAN',
+        nisn, nama_siswa, kelas,
+        jenis_tx: 'TARIK',
+        nominal,
+        status_kas: 'BENTARIAN',
+        keterangan: document.getElementById('benTarikKet').value || 'Penarikan tunai langsung di BenTaRian',
+        input_oleh: CURRENT_USER.Nama_Lengkap
+      });
+      if (res.status === 'ok') {
+        showToast('Pencairan langsung berhasil dicatat!');
+        await refreshAllData();
+      }
+    }
+
+    function viewBenTaRianRekap() {
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${[1,2,3,4,5,6].map(k => {
+            const kas = hitungKasGuruKelas(k);
+            return `
+              <div class="bg-white rounded-2xl border p-5 shadow-sm">
+                <div class="font-extrabold text-base text-slate-800 mb-3">Rombel Kelas ${k}</div>
+                <div class="space-y-2 text-xs">
+                  <div class="flex justify-between"><span class="text-slate-500">Di Tangan Guru:</span><strong class="text-amber-600">${rp(kas.diTangan)}</strong></div>
+                  <div class="flex justify-between"><span class="text-slate-500">Menunggu Verif:</span><strong>${rp(kas.menungguVerif)}</strong></div>
+                  <div class="flex justify-between border-t pt-2"><span class="text-slate-700 font-bold">Saldo di BenTaRian:</span><strong class="text-teal-800 text-sm">${rp(kas.dititipkanBenTaRian)}</strong></div>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    function viewAntreanTarik(isGuruMode) {
+      let list = APP_STATE.pengajuanTarik.slice().reverse();
+      if (isGuruMode && CURRENT_USER.Kelas_Ampu !== 'ALL') {
+        list = list.filter(x => String(x.Kelas) === String(CURRENT_USER.Kelas_Ampu));
+      }
+      const sumberKas = isGuruMode ? 'GURU' : 'BENTARIAN';
+
+      return `
+        <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
+          <div class="p-4 border-b bg-slate-50 font-extrabold text-sm">Antrean Pengajuan Penarikan Tunai dari Wali Murid</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-100 uppercase text-slate-600">
+                <tr>
+                  <th class="py-3 px-4 text-left">Tanggal Ajuan</th>
+                  <th class="py-3 px-4 text-left">Siswa & Kelas</th>
+                  <th class="py-3 px-4 text-left">Pos Tabungan</th>
+                  <th class="py-3 px-4 text-right">Nominal Tarik</th>
+                  <th class="py-3 px-4 text-left">Rencana Ambil</th>
+                  <th class="py-3 px-4 text-center">Status / Proses</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y">
+                ${list.map(p => `
+                  <tr>
+                    <td class="py-3 px-4">${new Date(p.Waktu_Ajuan).toLocaleDateString('id-ID')}</td>
+                    <td class="py-3 px-4 font-bold">${p.Nama_Siswa} - Kls ${p.Kelas}</td>
+                    <td class="py-3 px-4 font-bold">${p.Pos}</td>
+                    <td class="py-3 px-4 text-right font-extrabold text-rose-700">${rp(p.Nominal)}</td>
+                    <td class="py-3 px-4">${p.Tanggal_Ambil} - ${p.Catatan || '-'}</td>
+                    <td class="py-3 px-4 text-center">
+                      ${p.Status === 'DIAJUKAN' ? `
+                        <button onclick="prosesCairWali('${p.ID_Ajuan}','CAIR','${sumberKas}')" class="px-2.5 py-1 rounded-lg bg-teal-700 text-white font-bold mr-1">Cairkan</button>
+                        <button onclick="prosesCairWali('${p.ID_Ajuan}','DITOLAK','${sumberKas}')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold">Tolak</button>
+                      ` : `<span class="px-2 py-0.5 rounded-full font-bold bg-slate-100">${p.Status}</span>`}
+                    </td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    async function prosesCairWali(idAjuan, keputusan, sumberKas) {
+      const res = await callGasPost({
+        action: 'prosesTarikWali',
+        id_ajuan: idAjuan,
+        keputusan,
+        sumber_kas: sumberKas,
+        diproses_oleh: CURRENT_USER.Nama_Lengkap
+      });
+      if (res.status === 'ok') {
+        showToast('Status penarikan diperbarui');
+        await refreshAllData();
+      }
+    }
+
+    // =========================================================================
+    // E. BENDAHARA SIDIA: PILIH KELAS DULU -> BARU PILIH SISWA
+    // =========================================================================
+    function viewSiDiaInput() {
+      const kelasDipilih = document.getElementById('sidiaKelasSelect')?.value || '1';
+      const targetDefault = Number(APP_STATE.config.target_default_sidia) || 500000;
+      const siswaKelas = APP_STATE.siswa.filter(s => s.Status_Siswa === 'AKTIF' && String(s.Kelas) === String(kelasDipilih));
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-2xl border p-5 shadow-sm space-y-4">
+            <h3 class="font-extrabold text-base text-slate-800"><i class="fa-solid fa-bus text-teal-700 mr-2"></i>Input Simpanan Widya Wisata (SiDia)</h3>
+            <form onsubmit="simpanTransaksiSiDia(event)" class="space-y-3 text-xs">
+              <div>
+                <label class="font-bold block mb-1">1. Pilih Kelas Terlebih Dahulu</label>
+                <select id="sidiaKelasSelect" onchange="renderMenuContent()" class="w-full border-2 border-teal-600 bg-teal-50/40 rounded-xl px-3 py-2.5 font-extrabold text-teal-950">
+                  ${[1,2,3,4,5,6].map(k => `<option value="${k}" ${String(k)===String(kelasDipilih)?'selected':''}>Kelas ${k}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="font-bold block mb-1">2. Pilih Nama Siswa (Kelas ${kelasDipilih})</label>
+                <select id="sidiaSiswaSelect" required class="w-full border rounded-xl px-3 py-2.5 font-semibold">
+                  <option value="">-- Pilih Siswa Kelas ${kelasDipilih} (${siswaKelas.length} anak) --</option>
+                  ${siswaKelas.map(s => `
+                    <option value="${s.NISN}|${esc(s.Nama_Siswa)}|${s.Kelas}|${esc(s.No_WA_Wali || '')}">${s.Nama_Siswa} (${s.NISN})</option>
+                  `).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="font-bold block mb-1">3. Jenis Transaksi</label>
+                <select id="sidiaJenis" class="w-full border rounded-xl px-3 py-2.5 font-semibold">
+                  <option value="SETOR">Setor Simpanan SiDia</option>
+                  <option value="TARIK">Penarikan / Pengambilan SiDia</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-bold block mb-1">4. Nominal (Rp)</label>
+                <input type="number" id="sidiaNominal" required min="1000" placeholder="Contoh: 50000" class="w-full border rounded-xl px-3 py-2.5 text-sm font-extrabold" />
+              </div>
+              <div>
+                <label class="font-bold block mb-1">Keterangan</label>
+                <input type="text" id="sidiaKet" placeholder="Contoh: Angsuran Widya Wisata" class="w-full border rounded-xl px-3 py-2" />
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm">Simpan Transaksi SiDia</button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-2 bg-white rounded-2xl border shadow-sm overflow-hidden">
+            <div class="p-4 border-b bg-slate-50 flex justify-between items-center">
+              <span class="font-extrabold text-sm">Progres Target Widya Wisata Kelas ${kelasDipilih} (${rp(targetDefault)})</span>
+              <span class="text-xs font-bold text-teal-800">${siswaKelas.length} Siswa</span>
+            </div>
+            <div class="overflow-x-auto max-h-[500px]">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-100 uppercase text-slate-600 sticky top-0">
+                  <tr>
+                    <th class="py-2.5 px-4 text-left">Nama Siswa</th>
+                    <th class="py-2.5 px-4 text-right">Terkumpul</th>
+                    <th class="py-2.5 px-4 text-left w-44">Progres Target</th>
+                    <th class="py-2.5 px-4 text-center">Kuitansi WA</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y">
+                  ${siswaKelas.map(s => {
+                    const saldo = hitungSaldoSiswa(s.NISN, 'SIDIA');
+                    const tgt = Number(s.Target_SiDia) || targetDefault;
+                    const pct = Math.min(100, Math.round((saldo / tgt) * 100));
+                    return `
+                      <tr>
+                        <td class="py-2.5 px-4 font-bold">${s.Nama_Siswa}</td>
+                        <td class="py-2.5 px-4 text-right font-extrabold text-teal-800">${rp(saldo)}</td>
+                        <td class="py-2.5 px-4">
+                          <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                            <div class="bg-emerald-600 h-2 rounded-full" style="width:${pct}%"></div>
+                          </div>
+                          <div class="text-[10px] text-slate-500 mt-0.5">${pct}% dari ${rp(tgt)}</div>
+                        </td>
+                        <td class="py-2.5 px-4 text-center">
+                          ${s.No_WA_Wali ? `<button onclick="kirimBuktiSiDiaWA('${esc(s.Nama_Siswa)}','${s.Kelas}',${saldo},${tgt},'${esc(s.No_WA_Wali)}')" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold"><i class="fa-brands fa-whatsapp"></i> Kirim</button>` : '-'}
+                        </td>
+                      </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function kirimBuktiSiDiaWA(nama, kelas, saldo, target, noWa) {
+      const waNum = formatNomorWA(noWa);
+      if (waNum.length < 10) return showToast('Nomor WA wali belum diisi dengan benar', true);
+      const teks = `*BUKTI SIMPANAN WIDYA WISATA (SiDia)*\n${APP_STATE.config.nama_sekolah || 'SD NEGERI PRUWATAN 02'}\n\nNama Siswa : *${nama}*\nKelas : ${kelas}\nTotal Terkumpul : *${rp(saldo)}*\nTarget Biaya : ${rp(target)}\nSisa Kekurangan : *${rp(Math.max(0, target - saldo))}*`;
+      window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(teks)}`, '_blank');
+    }
+
+    async function simpanTransaksiSiDia(e) {
+      e.preventDefault();
+      const [nisn, nama_siswa, kelas] = document.getElementById('sidiaSiswaSelect').value.split('|');
+      const res = await callGasPost({
+        action: 'catatTransaksi',
+        modul: 'SIDIA',
+        nisn, nama_siswa, kelas,
+        jenis_tx: document.getElementById('sidiaJenis').value,
+        nominal: Number(document.getElementById('sidiaNominal').value),
+        keterangan: document.getElementById('sidiaKet').value || 'Simpanan Widya Wisata',
+        input_oleh: CURRENT_USER.Nama_Lengkap
+      });
+      if (res.status === 'ok') {
+        showToast('Simpanan SiDia berhasil dicatat');
+        await refreshAllData();
+      }
+    }
+
+    // =========================================================================
+    // F. MODUL DANGIAT & SIDANUM
+    // =========================================================================
+    function viewKasUmum(modul) {
+      const isDangiat = modul === 'DANGIAT';
+      const title = isDangiat ? 'Dana Kegiatan DanGiat' : 'Simpanan Dana Umum SiDanUm';
+      const logs = isDangiat ? APP_STATE.logDangiat : APP_STATE.logSidanum;
+      const totalMasuk = logs.filter(x => x.Arus === 'MASUK').reduce((a, b) => a + (Number(b.Nominal) || 0), 0);
+      const totalKeluar = logs.filter(x => x.Arus === 'KELUAR').reduce((a, b) => a + (Number(b.Nominal) || 0), 0);
+
+      let running = 0;
+      const rowsWithBalance = logs.map(l => {
+        const nom = Number(l.Nominal) || 0;
+        running += (l.Arus === 'MASUK' ? nom : -nom);
+        return Object.assign({}, l, { saldoBerjalan: running });
+      }).reverse();
+
+      return `
+        <div class="space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white p-5 rounded-2xl border"><div class="text-xs font-bold text-slate-500">Total Kas Masuk</div><div class="text-xl font-extrabold text-emerald-700 mt-1">${rp(totalMasuk)}</div></div>
+            <div class="bg-white p-5 rounded-2xl border"><div class="text-xs font-bold text-slate-500">Total Kas Keluar</div><div class="text-xl font-extrabold text-rose-700 mt-1">${rp(totalKeluar)}</div></div>
+            <div class="bg-teal-900 text-white p-5 rounded-2xl"><div class="text-xs font-bold opacity-80">Saldo Akhir ${title}</div><div class="text-xl font-extrabold mt-1">${rp(totalMasuk - totalKeluar)}</div></div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white rounded-2xl border p-5 shadow-sm">
+              <h3 class="font-extrabold text-sm mb-3">Catat Mutasi ${title}</h3>
+              <form onsubmit="submitKasUmum(event, '${modul}')" class="space-y-3 text-xs">
+                <div>
+                  <label class="font-bold block mb-1">Arus Kas</label>
+                  <select id="kuArus" class="w-full border rounded-xl px-3 py-2 font-bold">
+                    <option value="MASUK">Kas Masuk - Penerimaan</option>
+                    <option value="KELUAR">Kas Keluar - Pengeluaran</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">${isDangiat ? 'Sumber Kelas / Pos' : 'Sumber Dana Khusus'}</label>
+                  <input id="kuSumber" required placeholder="${isDangiat ? 'Contoh: Kelas 6' : 'Contoh: Dana Khusus 1 / Infak'}" class="w-full border rounded-xl px-3 py-2" />
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">Uraian Detail</label>
+                  <textarea id="kuUraian" required rows="2" placeholder="Rincian penerimaan atau belanja..." class="w-full border rounded-xl px-3 py-2"></textarea>
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">Nominal</label>
+                  <input type="number" id="kuNominal" required min="100" class="w-full border rounded-xl px-3 py-2 text-sm font-extrabold" />
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">Foto Bukti Nota / Kuitansi</label>
+                  <input type="file" id="kuFile" accept="image/*" class="w-full text-xs" />
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-700 text-white font-bold">Simpan ke Jurnal</button>
+              </form>
+            </div>
+
+            <div class="lg:col-span-2 bg-white rounded-2xl border shadow-sm overflow-hidden">
+              <div class="p-4 border-b bg-slate-50 font-extrabold text-sm">Buku Kas Berjalan ${title} - Anti-Hapus</div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                  <thead class="bg-slate-100 uppercase text-slate-600">
+                    <tr>
+                      <th class="py-2.5 px-3 text-left">Tanggal</th>
+                      <th class="py-2.5 px-3 text-left">Sumber & Uraian</th>
+                      <th class="py-2.5 px-3 text-right">Masuk</th>
+                      <th class="py-2.5 px-3 text-right">Keluar</th>
+                      <th class="py-2.5 px-3 text-right">Saldo</th>
+                      <th class="py-2.5 px-3 text-center">Nota</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y">
+                    ${rowsWithBalance.map(l => `
+                      <tr>
+                        <td class="py-2.5 px-3">${new Date(l.Waktu).toLocaleDateString('id-ID')}</td>
+                        <td class="py-2.5 px-3"><div class="font-bold">${l.Kelas_Sumber || l.Sumber_Pos}</div><div class="text-slate-600">${l.Uraian}</div></td>
+                        <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${l.Arus==='MASUK'?rp(l.Nominal):'-'}</td>
+                        <td class="py-2.5 px-3 text-right font-bold text-rose-700">${l.Arus==='KELUAR'?rp(l.Nominal):'-'}</td>
+                        <td class="py-2.5 px-3 text-right font-extrabold">${rp(l.saldoBerjalan)}</td>
+                        <td class="py-2.5 px-3 text-center">${l.URL_Bukti ? `<a href="${l.URL_Bukti}" target="_blank" class="text-teal-700 underline font-bold">Lihat</a>` : '-'}</td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    async function submitKasUmum(e, modul) {
+      e.preventDefault();
+      showToast('Menyimpan catatan kas...');
+      let urlBukti = '';
+      const fileInp = document.getElementById('kuFile');
+      if (fileInp.files && fileInp.files[0]) {
+        const up = await uploadFileHelper(fileInp.files[0], null);
+        if (up.status === 'ok') urlBukti = up.url;
+      }
+      const res = await callGasPost({
+        action: 'catatKasUmum',
+        modul,
+        arus: document.getElementById('kuArus').value,
+        sumber: document.getElementById('kuSumber').value,
+        uraian: document.getElementById('kuUraian').value,
+        nominal: Number(document.getElementById('kuNominal').value),
+        url_bukti: urlBukti,
+        input_oleh: CURRENT_USER.Nama_Lengkap
+      });
+      if (res.status === 'ok') {
+        showToast('Catatan kas berhasil disimpan');
+        await refreshAllData();
+      }
+    }
+
+    // =========================================================================
+    // G. MODUL KEUANGAN BOS (LAMPIRAN TERPISAH)
+    // =========================================================================
+    function viewKeuanganBos() {
+      const logs = APP_STATE.logBos || [];
+      const masuk = logs.filter(x => x.Arus === 'MASUK').reduce((a, b) => a + (Number(b.Nominal) || 0), 0);
+      const keluar = logs.filter(x => x.Arus === 'KELUAR').reduce((a, b) => a + (Number(b.Nominal) || 0), 0);
+
+      let running = 0;
+      const rows = logs.map(l => {
+        const nom = Number(l.Nominal) || 0;
+        running += (l.Arus === 'MASUK' ? nom : -nom);
+        return Object.assign({}, l, { saldoBerjalan: running });
+      }).reverse();
+
+      return `
+        <div class="space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white p-5 rounded-2xl border"><div class="text-xs font-bold text-slate-500">Total Pendapatan BOS</div><div class="text-xl font-extrabold text-emerald-700 mt-1">${rp(masuk)}</div></div>
+            <div class="bg-white p-5 rounded-2xl border"><div class="text-xs font-bold text-slate-500">Total Pengeluaran BOS</div><div class="text-xl font-extrabold text-rose-700 mt-1">${rp(keluar)}</div></div>
+            <div class="bg-sky-900 text-white p-5 rounded-2xl"><div class="text-xs font-bold opacity-80">Saldo Kas Keuangan BOS</div><div class="text-xl font-extrabold mt-1">${rp(masuk - keluar)}</div></div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white rounded-2xl border p-5 shadow-sm">
+              <h3 class="font-extrabold text-sm mb-3"><i class="fa-solid fa-landmark text-sky-700 mr-1.5"></i>Catat Pendapatan / Pengeluaran BOS</h3>
+              <form onsubmit="submitBos(event)" class="space-y-3 text-xs">
+                <div>
+                  <label class="font-bold block mb-1">Arus Transaksi</label>
+                  <select id="bosArus" class="w-full border rounded-xl px-3 py-2 font-bold">
+                    <option value="MASUK">Pendapatan BOS (Kas Masuk)</option>
+                    <option value="KELUAR">Pengeluaran BOS (Belanja)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">Jenis Kas</label>
+                  <select id="bosJenisKas" class="w-full border rounded-xl px-3 py-2">
+                    <option value="NON_TUNAI_BANK">Non-Tunai (Rekening Bank BOS)</option>
+                    <option value="TUNAI_BRANKAS">Tunai (Kas Brankas Sekolah)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">Komponen / Sumber</label>
+                  <select id="bosKategori" class="w-full border rounded-xl px-3 py-2">
+                    <option value="Penerimaan BOS Reguler / Kinerja">Penerimaan BOS Reguler / Kinerja</option>
+                    <option value="Pengembangan Perpustakaan">Pengembangan Perpustakaan</option>
+                    <option value="Kegiatan Pembelajaran & Ekstrakurikuler">Kegiatan Pembelajaran & Ekstrakurikuler</option>
+                    <option value="Administrasi Kegiatan Sekolah">Administrasi Kegiatan Sekolah</option>
+                    <option value="Langganan Daya & Jasa">Langganan Daya & Jasa</option>
+                    <option value="Pemeliharaan Sarpras Sekolah">Pemeliharaan Sarpras Sekolah</option>
+                    <option value="Pembayaran Honor">Pembayaran Honor</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">Uraian Detail</label>
+                  <textarea id="bosUraian" required rows="2" placeholder="Contoh: Pencairan BOS Tahap 1 / Belanja ATK..." class="w-full border rounded-xl px-3 py-2"></textarea>
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">Nominal (Rp)</label>
+                  <input type="number" id="bosNominal" required min="100" class="w-full border rounded-xl px-3 py-2 text-sm font-extrabold" />
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">Bukti Kuitansi / SPJ (Opsional)</label>
+                  <input type="file" id="bosFile" accept="image/*" class="w-full text-xs" />
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-800 hover:bg-sky-900 text-white font-bold">Simpan Jurnal BOS</button>
+              </form>
+            </div>
+
+            <div class="lg:col-span-2 bg-white rounded-2xl border shadow-sm overflow-hidden">
+              <div class="p-4 border-b bg-slate-50 flex justify-between items-center">
+                <span class="font-extrabold text-sm">Buku Kas Umum Keuangan BOS (Anti-Hapus)</span>
+                <button onclick="LAPORAN_TAB='BOS'; switchMenu('laporan_periode')" class="px-3 py-1.5 rounded-xl bg-sky-800 text-white text-xs font-bold">Cetak Lampiran BOS</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                  <thead class="bg-slate-100 uppercase text-slate-600">
+                    <tr>
+                      <th class="py-2.5 px-3 text-left">Tanggal</th>
+                      <th class="py-2.5 px-3 text-left">Komponen & Uraian</th>
+                      <th class="py-2.5 px-3 text-right">Pendapatan</th>
+                      <th class="py-2.5 px-3 text-right">Pengeluaran</th>
+                      <th class="py-2.5 px-3 text-right">Saldo</th>
+                      <th class="py-2.5 px-3 text-center">Bukti</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y">
+                    ${rows.map(l => `
+                      <tr>
+                        <td class="py-2.5 px-3">${new Date(l.Waktu).toLocaleDateString('id-ID')}</td>
+                        <td class="py-2.5 px-3"><div class="font-bold text-sky-900">${l.Kategori}</div><div>${l.Uraian}</div></td>
+                        <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${l.Arus==='MASUK'?rp(l.Nominal):'-'}</td>
+                        <td class="py-2.5 px-3 text-right font-bold text-rose-700">${l.Arus==='KELUAR'?rp(l.Nominal):'-'}</td>
+                        <td class="py-2.5 px-3 text-right font-extrabold">${rp(l.saldoBerjalan)}</td>
+                        <td class="py-2.5 px-3 text-center">${l.URL_Bukti ? `<a href="${l.URL_Bukti}" target="_blank" class="text-sky-700 underline font-bold">Lihat</a>` : '-'}</td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    async function submitBos(e) {
+      e.preventDefault();
+      showToast('Menyimpan jurnal BOS...');
+      let urlBukti = '';
+      const fileInp = document.getElementById('bosFile');
+      if (fileInp.files && fileInp.files[0]) {
+        const up = await uploadFileHelper(fileInp.files[0], null);
+        if (up.status === 'ok') urlBukti = up.url;
+      }
+      const res = await callGasPost({
+        action: 'catatBos',
+        arus: document.getElementById('bosArus').value,
+        jenis_kas: document.getElementById('bosJenisKas').value,
+        kategori: document.getElementById('bosKategori').value,
+        uraian: document.getElementById('bosUraian').value,
+        nominal: Number(document.getElementById('bosNominal').value),
+        url_bukti: urlBukti,
+        input_oleh: CURRENT_USER.Nama_Lengkap
+      });
+      if (res.status === 'ok') {
+        showToast('Transaksi BOS berhasil dicatat');
+        await refreshAllData();
+      }
+    }
+
+    // =========================================================================
+    // H. DASBOR KEPALA SEKOLAH
+    // =========================================================================
+    function viewKepsekDash() {
+      let totalGuruTangan = 0, totalBenTarian = 0;
+      [1,2,3,4,5,6].forEach(k => {
+        const kas = hitungKasGuruKelas(k);
+        totalGuruTangan += kas.diTangan + kas.menungguVerif;
+        totalBenTarian += kas.dititipkanBenTaRian;
+      });
+      const saldoSidia = APP_STATE.siswa.reduce((a, s) => a + hitungSaldoSiswa(s.NISN, 'SIDIA'), 0);
+      const saldoDangiat = APP_STATE.logDangiat.reduce((a, r) => a + (r.Arus==='MASUK' ? Number(r.Nominal) : -Number(r.Nominal)), 0);
+      const saldoSidanum = APP_STATE.logSidanum.reduce((a, r) => a + (r.Arus==='MASUK' ? Number(r.Nominal) : -Number(r.Nominal)), 0);
+      const saldoBos = (APP_STATE.logBos || []).reduce((a, r) => a + (r.Arus==='MASUK' ? Number(r.Nominal) : -Number(r.Nominal)), 0);
+      const totalDanaSiswa = totalGuruTangan + totalBenTarian + saldoSidia + saldoDangiat + saldoSidanum;
+
+      return `
+        <div class="space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 bg-gradient-to-r from-slate-900 to-teal-950 text-white p-6 rounded-3xl shadow-lg">
+              <span class="text-xs uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full font-bold">Total Tabungan & Simpanan Siswa</span>
+              <div class="text-3xl sm:text-4xl font-extrabold mt-3">${rp(totalDanaSiswa)}</div>
+              <p class="text-xs text-teal-200 mt-1">Akumulasi TaRian, SiDia, DanGiat, dan SiDanUm</p>
+            </div>
+            <div class="bg-gradient-to-br from-sky-900 to-indigo-950 text-white p-6 rounded-3xl shadow-lg">
+              <span class="text-xs uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full font-bold">Saldo Keuangan BOS</span>
+              <div class="text-3xl font-extrabold mt-3">${rp(saldoBos)}</div>
+              <p class="text-xs text-sky-200 mt-1">Lampiran pelaporan terpisah</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-slate-500 font-bold">TaRian di Guru</div><div class="text-lg font-extrabold text-amber-600 mt-1">${rp(totalGuruTangan)}</div></div>
+            <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-slate-500 font-bold">TaRian BenTaRian</div><div class="text-lg font-extrabold text-teal-700 mt-1">${rp(totalBenTarian)}</div></div>
+            <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-slate-500 font-bold">Simpanan SiDia</div><div class="text-lg font-extrabold text-emerald-700 mt-1">${rp(saldoSidia)}</div></div>
+            <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-slate-500 font-bold">Dana DanGiat</div><div class="text-lg font-extrabold text-indigo-700 mt-1">${rp(saldoDangiat)}</div></div>
+            <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-slate-500 font-bold">Dana SiDanUm</div><div class="text-lg font-extrabold text-slate-800 mt-1">${rp(saldoSidanum)}</div></div>
+          </div>
+
+          ${viewBenTaRianRekap()}
+        </div>`;
+    }
+
+    // =========================================================================
+    // I. PORTAL WALI MURID
+    // =========================================================================
+    function viewWaliMurid() {
+      const loginSiswa = APP_STATE.siswa.find(s => String(s.NISN) === String(CURRENT_USER.NISN)) || CURRENT_USER;
+      const waliWa = String(loginSiswa.No_WA_Wali || '').trim();
+      const daftarAnak = waliWa
+        ? APP_STATE.siswa.filter(s => s.Status_Siswa === 'AKTIF' && String(s.No_WA_Wali).trim() === waliWa)
+        : [loginSiswa];
+
+      const nisn = ACTIVE_WALI_NISN || loginSiswa.NISN;
+      const siswa = APP_STATE.siswa.find(s => String(s.NISN) === String(nisn)) || loginSiswa;
+
+      const saldoTarian = hitungSaldoSiswa(nisn, 'TARIAN');
+      const saldoSidia = hitungSaldoSiswa(nisn, 'SIDIA');
+      const targetSidia = Number(siswa.Target_SiDia) || Number(APP_STATE.config.target_default_sidia) || 500000;
+      const pctSidia = Math.min(100, Math.round((saldoSidia / targetSidia) * 100));
+
+      const mutasiTarian = APP_STATE.logTarian.filter(l => String(l.NISN) === String(nisn)).slice().reverse();
+      const mutasiSidia = APP_STATE.logSidia.filter(l => String(l.NISN) === String(nisn)).slice().reverse();
+
+      return `
+        <div class="space-y-6">
+          ${daftarAnak.length > 1 ? `
+            <div class="bg-white p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 no-print">
+              <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-children text-teal-700 mr-1.5"></i>Pilih Putra/Putri Anda:</span>
+              <div class="flex flex-wrap gap-2">
+                ${daftarAnak.map(a => `
+                  <button onclick="ACTIVE_WALI_NISN='${a.NISN}'; renderMenuContent()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${String(a.NISN)===String(nisn)?'bg-teal-700 text-white':'bg-slate-100 text-slate-700'}">
+                    ${a.Nama_Siswa} (Kls ${a.Kelas})
+                  </button>`).join('')}
+              </div>
+            </div>` : ''}
+
+          <div id="printArea" class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <div class="flex flex-wrap justify-between items-start gap-4 border-b pb-4">
+              <div>
+                <div class="text-xs font-bold uppercase text-teal-700">${APP_STATE.config.nama_sekolah || 'SD NEGERI PRUWATAN 02'}</div>
+                <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">${siswa.Nama_Siswa}</h2>
+                <p class="text-xs text-slate-500">NISN: ${siswa.NISN} • Kelas ${siswa.Kelas} • Wali: ${siswa.Nama_Wali}</p>
+              </div>
+              <button onclick="window.print()" class="no-print px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                <i class="fa-solid fa-file-pdf mr-1.5"></i>Unduh / Cetak Buku Tabungan
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-5 rounded-2xl bg-teal-50 border border-teal-200">
+                <div class="text-xs font-bold text-teal-800 uppercase">Saldo Tabungan Harian TaRian</div>
+                <div class="text-2xl font-extrabold text-teal-950 mt-1">${rp(saldoTarian)}</div>
+              </div>
+              <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200">
+                <div class="text-xs font-bold text-amber-800 uppercase">Simpanan Widya Wisata SiDia</div>
+                <div class="text-2xl font-extrabold text-amber-950 mt-1">${rp(saldoSidia)}</div>
+                <div class="w-full bg-amber-200 h-2 rounded-full mt-2 overflow-hidden">
+                  <div class="bg-amber-600 h-2 rounded-full" style="width:${pctSidia}%"></div>
+                </div>
+                <div class="text-[11px] text-amber-800 mt-1">Tercapai ${pctSidia}% dari target ${rp(targetSidia)}</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+              <div>
+                <h4 class="font-extrabold text-xs uppercase text-slate-600 mb-2">Mutasi Tabungan Harian TaRian</h4>
+                <div class="border rounded-xl overflow-hidden">
+                  <table class="w-full text-xs">
+                    <thead class="bg-slate-100"><tr><th class="p-2 text-left">Tanggal</th><th class="p-2 text-left">Jenis</th><th class="p-2 text-right">Nominal</th></tr></thead>
+                    <tbody class="divide-y">
+                      ${mutasiTarian.length === 0 ? '<tr><td colspan="3" class="p-3 text-center text-slate-400">Belum ada transaksi</td></tr>' :
+                        mutasiTarian.slice(0, 15).map(m => `
+                          <tr>
+                            <td class="p-2">${new Date(m.Waktu).toLocaleDateString('id-ID')}</td>
+                            <td class="p-2 font-bold">${m.Jenis_Tx}</td>
+                            <td class="p-2 text-right font-extrabold">${rp(m.Nominal)}</td>
+                          </tr>`).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div>
+                <h4 class="font-extrabold text-xs uppercase text-slate-600 mb-2">Mutasi Widya Wisata SiDia</h4>
+                <div class="border rounded-xl overflow-hidden">
+                  <table class="w-full text-xs">
+                    <thead class="bg-slate-100"><tr><th class="p-2 text-left">Tanggal</th><th class="p-2 text-left">Jenis</th><th class="p-2 text-right">Nominal</th></tr></thead>
+                    <tbody class="divide-y">
+                      ${mutasiSidia.length === 0 ? '<tr><td colspan="3" class="p-3 text-center text-slate-400">Belum ada transaksi</td></tr>' :
+                        mutasiSidia.slice(0, 15).map(m => `
+                          <tr>
+                            <td class="p-2">${new Date(m.Waktu).toLocaleDateString('id-ID')}</td>
+                            <td class="p-2 font-bold">${m.Jenis_Tx}</td>
+                            <td class="p-2 text-right font-extrabold">${rp(m.Nominal)}</td>
+                          </tr>`).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
+            <div class="bg-white rounded-2xl border p-6 shadow-sm space-y-3">
+              <h3 class="font-extrabold text-sm text-slate-800"><i class="fa-brands fa-whatsapp text-emerald-600 text-base mr-2"></i>Kirim Leger ke WhatsApp Pribadi</h3>
+              <p class="text-xs text-slate-500">Membuat tautan <code>wa.me/62...</code> agar catatan leger tersimpan di ruang obrolan nomor Anda sendiri.</p>
+              <input type="tel" id="waliWaInput" value="${siswa.No_WA_Wali || ''}" placeholder="081234567890" class="w-full px-3.5 py-2.5 border rounded-xl text-sm font-bold" />
+              <button onclick="kirimLegerKeWaSendiri('${esc(siswa.Nama_Siswa)}', '${siswa.Kelas}', ${saldoTarian}, ${saldoSidia})" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">
+                <i class="fa-brands fa-whatsapp mr-1.5"></i>Buka WhatsApp & Simpan Leger
+              </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border p-6 shadow-sm space-y-3">
+              <h3 class="font-extrabold text-sm text-slate-800"><i class="fa-solid fa-money-bill-transfer text-teal-700 mr-2"></i>Ajukan Penarikan Uang Tunai</h3>
+              <form onsubmit="submitPengajuanTarikWali(event, '${siswa.NISN}', '${esc(siswa.Nama_Siswa)}', '${siswa.Kelas}')" class="space-y-2.5 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                  <select id="tarikPos" class="border rounded-xl px-2.5 py-2 font-bold">
+                    <option value="TARIAN">TaRian (${rp(saldoTarian)})</option>
+                    <option value="SIDIA">SiDia (${rp(saldoSidia)})</option>
+                  </select>
+                  <input type="number" id="tarikNominal" required min="5000" placeholder="Nominal (Rp)" class="border rounded-xl px-2.5 py-2 font-extrabold" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="date" id="tarikTanggal" required class="border rounded-xl px-2.5 py-2" />
+                  <input type="text" id="tarikCatatan" placeholder="Keperluan" class="border rounded-xl px-2.5 py-2" />
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-700 text-white font-bold">Kirim Pengajuan</button>
+              </form>
+            </div>
+
+            <div class="bg-white rounded-2xl border p-6 shadow-sm space-y-3">
+              <h3 class="font-extrabold text-sm text-slate-800"><i class="fa-solid fa-key text-amber-600 mr-2"></i>Ubah PIN Wali Murid</h3>
+              <p class="text-xs text-slate-500">Ganti PIN bawaan dari guru kelas menjadi PIN rahasia pilihan Anda.</p>
+              <form onsubmit="submitGantiPinWali(event, '${siswa.NISN}')" class="space-y-2.5 text-xs">
+                <input type="password" id="pinBaruWali" required minlength="4" maxlength="8" placeholder="PIN Baru (4-8 digit)" class="w-full border rounded-xl px-3 py-2 font-bold" />
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-800 text-white font-bold">Simpan PIN Baru</button>
+              </form>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    async function submitGantiPinWali(e, nisn) {
+      e.preventDefault();
+      const pinBaru = document.getElementById('pinBaruWali').value.trim();
+      const res = await callGasPost({ action: 'gantiPinWali', nisn, pin_baru: pinBaru });
+      if (res.status === 'ok') {
+        CURRENT_USER._secret = pinBaru;
+        sessionStorage.setItem('simtasis_user', JSON.stringify(CURRENT_USER));
+        showToast(res.message);
+        await refreshAllData();
+      }
+    }
+
+    function kirimLegerKeWaSendiri(nama, kelas, saldoTarian, saldoSidia) {
+      const raw = document.getElementById('waliWaInput').value;
+      const waNum = formatNomorWA(raw);
+      if (waNum.length < 10) return showToast('Nomor WhatsApp tidak valid', true);
+
+      const sekolah = APP_STATE.config.nama_sekolah || 'SD NEGERI PRUWATAN 02';
+      const teks =
+`*LEGER TABUNGAN SISWA - SIMTASIS PRADA*
+${sekolah}
+Tanggal Cetak: ${new Date().toLocaleDateString('id-ID')}
+
+Nama Siswa : *${nama}*
+Kelas      : ${kelas}
+-----------------------------------
+• Saldo TaRian Harian : *${rp(saldoTarian)}*
+• Saldo SiDia Wisata  : *${rp(saldoSidia)}*
+• Total Simpanan Anak : *${rp(saldoTarian + saldoSidia)}*
+-----------------------------------
+_Arsip digital pribadi wali murid._`;
+
+      window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(teks)}`, '_blank');
+    }
+
+    async function submitPengajuanTarikWali(e, nisn, nama_siswa, kelas) {
+      e.preventDefault();
+      const res = await callGasPost({
+        action: 'ajukanTarikWali',
+        nisn, nama_siswa, kelas,
+        pos: document.getElementById('tarikPos').value,
+        nominal: Number(document.getElementById('tarikNominal').value),
+        tanggal_ambil: document.getElementById('tarikTanggal').value,
+        catatan: document.getElementById('tarikCatatan').value
+      });
+      if (res.status === 'ok') {
+        showToast('Pengajuan penarikan terkirim');
+        await refreshAllData();
+      }
+    }
+
+    // =========================================================================
+    // J. ADMINISTRASI REKAP LAPORAN
+    // =========================================================================
+    function viewLaporanPeriode() {
+      const cfg = APP_STATE.config;
+      const isAdmin = CURRENT_USER.Peran === 'SUPERADMIN';
+      const isOnlyBos = CURRENT_USER.Peran === 'BEN_BOS';
+      if (isOnlyBos) LAPORAN_TAB = 'BOS';
+
+      let totTarian = 0, totSidia = 0;
+      APP_STATE.siswa.forEach(s => {
+        totTarian += hitungSaldoSiswa(s.NISN, 'TARIAN');
+        totSidia += hitungSaldoSiswa(s.NISN, 'SIDIA');
+      });
+      const totDangiat = APP_STATE.logDangiat.reduce((a, r) => a + (r.Arus==='MASUK' ? Number(r.Nominal) : -Number(r.Nominal)), 0);
+      const totSidanum = APP_STATE.logSidanum.reduce((a, r) => a + (r.Arus==='MASUK' ? Number(r.Nominal) : -Number(r.Nominal)), 0);
+
+      const logsBos = APP_STATE.logBos || [];
+      const bosMasuk = logsBos.filter(x => x.Arus === 'MASUK').reduce((a, b) => a + (Number(b.Nominal) || 0), 0);
+      const bosKeluar = logsBos.filter(x => x.Arus === 'KELUAR').reduce((a, b) => a + (Number(b.Nominal) || 0), 0);
+
+      return `
+        <div class="space-y-6">
+          <div class="bg-white rounded-2xl border p-4 flex flex-wrap justify-between items-center gap-3 no-print">
+            <div class="flex gap-2">
+              ${!isOnlyBos ? `
+                <button onclick="LAPORAN_TAB='SISWA'; renderMenuContent()" class="px-4 py-2 rounded-xl text-xs font-extrabold ${LAPORAN_TAB==='SISWA'?'bg-teal-700 text-white':'bg-slate-100 text-slate-700'}">
+                  Lampiran 1: Tabungan & Simpanan Siswa
+                </button>` : ''}
+              <button onclick="LAPORAN_TAB='BOS'; renderMenuContent()" class="px-4 py-2 rounded-xl text-xs font-extrabold ${LAPORAN_TAB==='BOS'?'bg-sky-800 text-white':'bg-slate-100 text-slate-700'}">
+                Lampiran 2: Keuangan BOS (Terpisah)
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportBackupCSV()" class="px-3.5 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">
+                <i class="fa-solid fa-file-csv mr-1"></i>Unduh CSV Cadangan
+              </button>
+              <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">
+                <i class="fa-solid fa-print mr-1.5"></i>Cetak Lembar Ini (PDF A4)
+              </button>
+              ${isAdmin ? `
+                <button onclick="prosesTutupBuku(false)" class="px-3.5 py-2.5 rounded-xl bg-teal-700 text-white text-xs font-bold">Tutup Semester</button>
+                <button onclick="prosesTutupBuku(true)" class="px-3.5 py-2.5 rounded-xl bg-amber-600 text-white text-xs font-bold">Tutup TA & Naik Kelas</button>
+              ` : ''}
+            </div>
+          </div>
+
+          <div id="printArea" class="bg-white rounded-2xl border p-8 shadow-sm space-y-6">
+            <div class="flex items-center gap-4 border-b-4 border-double border-slate-900 pb-4">
+              ${cfg.url_logo_sekolah ? `<img src="${cfg.url_logo_sekolah}" class="w-16 h-16 object-contain" />` : ''}
+              <div class="text-center flex-1">
+                <div class="text-xs font-bold uppercase tracking-wider">Pemerintah Kabupaten Brebes • Dinas Pendidikan Pemuda dan Olahraga</div>
+                <h2 class="text-xl font-extrabold uppercase">${cfg.nama_sekolah || 'SD NEGERI PRUWATAN 02'}</h2>
+                <p class="text-xs text-slate-600">${cfg.alamat_sekolah || 'Desa Pruwatan, Kec. Bumiayu, Kab. Brebes'} • NPSN: ${cfg.npsn || '-'}</p>
+              </div>
+            </div>
+
+            ${LAPORAN_TAB === 'SISWA' ? `
+              <div class="text-center">
+                <h3 class="font-extrabold text-base underline uppercase">LAPORAN REKAPITULASI KEUANGAN TABUNGAN DAN SIMPANAN SISWA</h3>
+                <p class="text-xs mt-1">Tahun Ajaran: <strong>${cfg.tahun_ajaran_aktif || '2026/2027'}</strong> • Semester: <strong>${cfg.semester_aktif || 'Ganjil'}</strong></p>
+              </div>
+
+              <table class="w-full text-xs border-collapse border border-slate-400">
+                <thead class="bg-slate-100">
+                  <tr>
+                    <th class="border border-slate-400 p-2 text-center">No</th>
+                    <th class="border border-slate-400 p-2 text-left">Pos Tabungan / Simpanan</th>
+                    <th class="border border-slate-400 p-2 text-right">Saldo Akhir Periode</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td class="border border-slate-400 p-2 text-center">1</td><td class="border border-slate-400 p-2 font-bold">Tabungan Harian Siswa (TaRian)</td><td class="border border-slate-400 p-2 text-right font-bold">${rp(totTarian)}</td></tr>
+                  <tr><td class="border border-slate-400 p-2 text-center">2</td><td class="border border-slate-400 p-2 font-bold">Simpanan Widya Wisata (SiDia)</td><td class="border border-slate-400 p-2 text-right font-bold">${rp(totSidia)}</td></tr>
+                  <tr><td class="border border-slate-400 p-2 text-center">3</td><td class="border border-slate-400 p-2 font-bold">Simpanan Dana Kegiatan (DanGiat)</td><td class="border border-slate-400 p-2 text-right font-bold">${rp(totDangiat)}</td></tr>
+                  <tr><td class="border border-slate-400 p-2 text-center">4</td><td class="border border-slate-400 p-2 font-bold">Simpanan Dana Umum (SiDanUm)</td><td class="border border-slate-400 p-2 text-right font-bold">${rp(totSidanum)}</td></tr>
+                  <tr class="bg-slate-100 font-extrabold">
+                    <td colspan="2" class="border border-slate-400 p-2 text-right">TOTAL SALDO TABUNGAN & SIMPANAN SISWA</td>
+                    <td class="border border-slate-400 p-2 text-right">${rp(totTarian + totSidia + totDangiat + totSidanum)}</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div>
+                <h4 class="font-bold text-xs uppercase mb-2">Rincian Saldo Per Rombongan Belajar</h4>
+                <table class="w-full text-xs border-collapse border border-slate-400">
+                  <thead class="bg-slate-100">
+                    <tr>
+                      <th class="border border-slate-400 p-2 text-left">Kelas</th>
+                      <th class="border border-slate-400 p-2 text-center">Jumlah Siswa</th>
+                      <th class="border border-slate-400 p-2 text-right">Total TaRian</th>
+                      <th class="border border-slate-400 p-2 text-right">Total SiDia</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${[1,2,3,4,5,6].map(k => {
+                      const sw = APP_STATE.siswa.filter(s => String(s.Kelas) === String(k) && s.Status_Siswa === 'AKTIF');
+                      const tr = sw.reduce((a, s) => a + hitungSaldoSiswa(s.NISN, 'TARIAN'), 0);
+                      const sd = sw.reduce((a, s) => a + hitungSaldoSiswa(s.NISN, 'SIDIA'), 0);
+                      return `<tr>
+                        <td class="border border-slate-400 p-2 font-bold">Kelas ${k}</td>
+                        <td class="border border-slate-400 p-2 text-center">${sw.length}</td>
+                        <td class="border border-slate-400 p-2 text-right">${rp(tr)}</td>
+                        <td class="border border-slate-400 p-2 text-right">${rp(sd)}</td>
+                      </tr>`;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : `
+              <div class="text-center">
+                <h3 class="font-extrabold text-base underline uppercase">LAMPIRAN LAPORAN REALISASI KEUANGAN BOS</h3>
+                <p class="text-xs mt-1">Tahun Ajaran: <strong>${cfg.tahun_ajaran_aktif || '2026/2027'}</strong> • Semester: <strong>${cfg.semester_aktif || 'Ganjil'}</strong></p>
+              </div>
+
+              <table class="w-full text-xs border-collapse border border-slate-400">
+                <thead class="bg-slate-100">
+                  <tr>
+                    <th class="border border-slate-400 p-2 text-left">Tanggal</th>
+                    <th class="border border-slate-400 p-2 text-left">Komponen / Sumber</th>
+                    <th class="border border-slate-400 p-2 text-left">Uraian Transaksi</th>
+                    <th class="border border-slate-400 p-2 text-right">Pendapatan</th>
+                    <th class="border border-slate-400 p-2 text-right">Pengeluaran</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${logsBos.map(b => `
+                    <tr>
+                      <td class="border border-slate-400 p-2">${new Date(b.Waktu).toLocaleDateString('id-ID')}</td>
+                      <td class="border border-slate-400 p-2 font-bold">${b.Kategori}</td>
+                      <td class="border border-slate-400 p-2">${b.Uraian}</td>
+                      <td class="border border-slate-400 p-2 text-right">${b.Arus==='MASUK'?rp(b.Nominal):'-'}</td>
+                      <td class="border border-slate-400 p-2 text-right">${b.Arus==='KELUAR'?rp(b.Nominal):'-'}</td>
+                    </tr>`).join('')}
+                  <tr class="bg-slate-100 font-extrabold">
+                    <td colspan="3" class="border border-slate-400 p-2 text-right">TOTAL MUTASI BOS</td>
+                    <td class="border border-slate-400 p-2 text-right">${rp(bosMasuk)}</td>
+                    <td class="border border-slate-400 p-2 text-right">${rp(bosKeluar)}</td>
+                  </tr>
+                  <tr class="bg-sky-50 font-extrabold">
+                    <td colspan="4" class="border border-slate-400 p-2 text-right">SALDO AKHIR KEUANGAN BOS</td>
+                    <td class="border border-slate-400 p-2 text-right">${rp(bosMasuk - bosKeluar)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            `}
+
+            <div class="grid grid-cols-2 pt-8 text-xs">
+              <div class="text-center">
+                <div>Mengetahui,</div>
+                <div class="font-bold">Kepala ${cfg.nama_sekolah || 'SD Negeri Pruwatan 02'}</div>
+                <div class="h-16"></div>
+                <div class="font-extrabold underline">${cfg.nama_kepsek || '........................................'}</div>
+                <div>NIP. ${cfg.nip_kepsek || '........................'}</div>
+              </div>
+              <div class="text-center">
+                <div>Pruwatan, ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                <div class="font-bold">${LAPORAN_TAB === 'BOS' ? 'Bendahara BOS' : 'Administrator / Bendahara'}</div>
+                <div class="h-16"></div>
+                <div class="font-extrabold underline">${CURRENT_USER.Nama_Lengkap}</div>
+                <div>NIP. ${CURRENT_USER.NIP || '-'}</div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function exportBackupCSV() {
+      const header = ['NISN', 'Nama_Siswa', 'Kelas', 'Saldo_TaRian', 'Saldo_SiDia'];
+      const rows = APP_STATE.siswa.map(s => [
+        s.NISN, `"${s.Nama_Siswa}"`, s.Kelas, hitungSaldoSiswa(s.NISN, 'TARIAN'), hitungSaldoSiswa(s.NISN, 'SIDIA')
+      ]);
+      const csv = [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Backup_SIMTASIS_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    async function prosesTutupBuku(naikKelas) {
+      let taBaru = '';
+      if (naikKelas) {
+        taBaru = prompt('Masukkan Tahun Ajaran Baru, contoh 2027/2028:');
+        if (!taBaru) return;
+      }
+      if (!confirm('Arsipkan rekap tutup buku periode ini ke Google Sheets?')) return;
+      const res = await callGasPost({
+        action: 'tutupBukuPeriodik',
+        tahun_ajaran: APP_STATE.config.tahun_ajaran_aktif,
+        semester: APP_STATE.config.semester_aktif,
+        naik_kelas: naikKelas,
+        tahun_ajaran_baru: taBaru,
+        disahkan_oleh: CURRENT_USER.Nama_Lengkap
+      });
+      if (res.status === 'ok') {
+        showToast(res.message);
+        await refreshAllData();
+      }
+    }
+
+    // =========================================================================
+    // K. SUPERADMIN: IDENTITAS SEKOLAH & MANAJEMEN AKUN
+    // =========================================================================
+    function viewAdminSekolah() {
+      const c = APP_STATE.config;
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border p-6 shadow-sm">
+            <h3 class="font-extrabold text-base mb-4"><i class="fa-solid fa-school-flag text-teal-700 mr-2"></i>Identitas Sekolah & Kepala Sekolah</h3>
+            <form onsubmit="simpanIdentitasSekolah(event)" class="space-y-3 text-xs">
+              <div><label class="font-bold block mb-1">Nama Aplikasi</label><input id="cfgNamaApp" value="${c.nama_aplikasi || 'SIMTASIS PRADA'}" class="w-full border rounded-xl px-3 py-2 font-bold" /></div>
+              <div><label class="font-bold block mb-1">Nama Resmi Sekolah</label><input id="cfgNamaSekolah" value="${c.nama_sekolah || 'SD NEGERI PRUWATAN 02'}" class="w-full border rounded-xl px-3 py-2 font-bold" /></div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="font-bold block mb-1">NPSN</label><input id="cfgNpsn" value="${c.npsn || ''}" class="w-full border rounded-xl px-3 py-2" /></div>
+                <div><label class="font-bold block mb-1">Target Default SiDia</label><input type="number" id="cfgTargetSidia" value="${c.target_default_sidia || 500000}" class="w-full border rounded-xl px-3 py-2 font-bold" /></div>
+              </div>
+              <div><label class="font-bold block mb-1">Alamat Lengkap Sekolah</label><input id="cfgAlamat" value="${c.alamat_sekolah || ''}" class="w-full border rounded-xl px-3 py-2" /></div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="font-bold block mb-1">Nama Kepala Sekolah</label><input id="cfgKepsek" value="${c.nama_kepsek || ''}" class="w-full border rounded-xl px-3 py-2 font-bold" /></div>
+                <div><label class="font-bold block mb-1">NIP Kepala Sekolah</label><input id="cfgNipKepsek" value="${c.nip_kepsek || ''}" class="w-full border rounded-xl px-3 py-2" /></div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="font-bold block mb-1">Tahun Ajaran Aktif</label><input id="cfgTA" value="${c.tahun_ajaran_aktif || '2026/2027'}" class="w-full border rounded-xl px-3 py-2 font-bold" /></div>
+                <div>
+                  <label class="font-bold block mb-1">Semester Aktif</label>
+                  <select id="cfgSem" class="w-full border rounded-xl px-3 py-2 font-bold">
+                    <option value="Ganjil" ${c.semester_aktif==='Ganjil'?'selected':''}>Ganjil</option>
+                    <option value="Genap" ${c.semester_aktif==='Genap'?'selected':''}>Genap</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 text-white font-bold text-sm">Simpan Identitas Sekolah</button>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl border p-6 shadow-sm space-y-5">
+            <h3 class="font-extrabold text-base"><i class="fa-solid fa-images text-amber-600 mr-2"></i>Upload Ikon Aplikasi, Gambar Loading & Logo Sekolah</h3>
+
+            <div class="p-4 border rounded-2xl bg-slate-50 flex items-center justify-between gap-4">
+              <div>
+                <div class="font-extrabold text-xs">1. Ikon Aplikasi 192x192 px</div>
+                <p class="text-[11px] text-slate-500">Muncul di tab browser dan ikon layar utama HP.</p>
+                <input type="file" accept="image/png,image/jpeg" onchange="uploadBrandingAsset(this, 'url_icon_192')" class="mt-2 text-xs" />
+              </div>
+              ${c.url_icon_192 ? `<img src="${c.url_icon_192}" class="w-14 h-14 rounded-xl border bg-white object-contain" />` : ''}
+            </div>
+
+            <div class="p-4 border rounded-2xl bg-slate-50 flex items-center justify-between gap-4">
+              <div>
+                <div class="font-extrabold text-xs">2. Gambar Splash / Loading 512x512 px</div>
+                <p class="text-[11px] text-slate-500">Muncul besar di layar pembuka saat aplikasi dimuat.</p>
+                <input type="file" accept="image/png,image/jpeg" onchange="uploadBrandingAsset(this, 'url_loading_512')" class="mt-2 text-xs" />
+              </div>
+              ${c.url_loading_512 ? `<img src="${c.url_loading_512}" class="w-14 h-14 rounded-xl border bg-white object-contain" />` : ''}
+            </div>
+
+            <div class="p-4 border rounded-2xl bg-slate-50 flex items-center justify-between gap-4">
+              <div>
+                <div class="font-extrabold text-xs">3. Logo Sekolah / Kabupaten</div>
+                <p class="text-[11px] text-slate-500">Dicetak otomatis pada kop laporan semester dan buku tabungan.</p>
+                <input type="file" accept="image/png,image/jpeg" onchange="uploadBrandingAsset(this, 'url_logo_sekolah')" class="mt-2 text-xs" />
+              </div>
+              ${c.url_logo_sekolah ? `<img src="${c.url_logo_sekolah}" class="w-14 h-14 rounded-xl border bg-white object-contain" />` : ''}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function uploadFileHelper(file, settingKey) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const base64Data = reader.result.split(',')[1];
+            const res = await callGasPost({
+              action: 'uploadAsset',
+              base64Data,
+              mimeType: file.type,
+              fileName: (settingKey || 'NOTA') + '_' + Date.now() + '_' + file.name,
+              settingKey,
+              updatedBy: CURRENT_USER.Nama_Lengkap
+            });
+            resolve(res);
+          } catch (err) { reject(err); }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadBrandingAsset(input, settingKey) {
+      if (!input.files || !input.files[0]) return;
+      showToast('Mengunggah gambar ke Google Drive...');
+      const res = await uploadFileHelper(input.files[0], settingKey);
+      if (res.status === 'ok') {
+        APP_STATE.config[settingKey] = res.url;
+        localStorage.setItem('simtasis_branding', JSON.stringify(APP_STATE.config));
+        applyBrandingFromCache();
+        showToast('Gambar berhasil diunggah dan diterapkan!');
+        renderMenuContent();
+      } else {
+        showToast(res.message || 'Gagal unggah', true);
+      }
+    }
+
+    async function simpanIdentitasSekolah(e) {
+      e.preventDefault();
+      const settings = {
+        nama_aplikasi: document.getElementById('cfgNamaApp').value,
+        nama_sekolah: document.getElementById('cfgNamaSekolah').value,
+        npsn: document.getElementById('cfgNpsn').value,
+        target_default_sidia: document.getElementById('cfgTargetSidia').value,
+        alamat_sekolah: document.getElementById('cfgAlamat').value,
+        nama_kepsek: document.getElementById('cfgKepsek').value,
+        nip_kepsek: document.getElementById('cfgNipKepsek').value,
+        tahun_ajaran_aktif: document.getElementById('cfgTA').value,
+        semester_aktif: document.getElementById('cfgSem').value
+      };
+      const res = await callGasPost({
+        action: 'simpanPengaturan',
+        settings,
+        updatedBy: CURRENT_USER.Nama_Lengkap
+      });
+      if (res.status === 'ok') {
+        showToast('Identitas sekolah diperbarui');
+        await refreshAllData();
+      }
+    }
+
+    function viewAdminAkun() {
+      const ed = EDITING_AKUN || {};
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-2xl border p-5 shadow-sm">
+            <div class="flex justify-between items-center mb-3">
+              <h3 class="font-extrabold text-sm">${ed.ID_Akun ? 'Ubah Data Akun' : 'Tambah Akun Baru'}</h3>
+              ${ed.ID_Akun ? `<button onclick="EDITING_AKUN=null; renderMenuContent()" class="text-xs text-rose-600 font-bold">Batal Edit</button>` : ''}
+            </div>
+            <form onsubmit="simpanAkunBaru(event)" class="space-y-3 text-xs">
+              <input type="hidden" id="akId" value="${ed.ID_Akun || ''}" />
+              <div><label class="font-bold block mb-1">Username</label><input id="akUser" required value="${ed.Username || ''}" placeholder="Contoh: guru1" class="w-full border rounded-xl px-3 py-2" /></div>
+              <div><label class="font-bold block mb-1">Password</label><input id="akPass" required value="${ed.Password || ''}" placeholder="Password akun" class="w-full border rounded-xl px-3 py-2 font-bold" /></div>
+              <div><label class="font-bold block mb-1">Nama Lengkap & Gelar</label><input id="akNama" required value="${ed.Nama_Lengkap || ''}" class="w-full border rounded-xl px-3 py-2" /></div>
+              <div><label class="font-bold block mb-1">NIP</label><input id="akNip" value="${ed.NIP || ''}" class="w-full border rounded-xl px-3 py-2" /></div>
+              <div>
+                <label class="font-bold block mb-1">Peran</label>
+                <select id="akPeran" class="w-full border rounded-xl px-3 py-2 font-bold">
+                  <option value="GURU_KELAS" ${ed.Peran==='GURU_KELAS'?'selected':''}>Guru Kelas</option>
+                  <option value="BENTARIAN" ${ed.Peran==='BENTARIAN'?'selected':''}>Bendahara TaRian (BenTaRian)</option>
+                  <option value="BEN_SIDIA" ${ed.Peran==='BEN_SIDIA'?'selected':''}>Bendahara SiDia (Widya Wisata)</option>
+                  <option value="BEN_DANGIAT" ${ed.Peran==='BEN_DANGIAT'?'selected':''}>Bendahara DanGiat (Kegiatan)</option>
+                  <option value="BEN_SIDANUM" ${ed.Peran==='BEN_SIDANUM'?'selected':''}>Bendahara SiDanUm (Dana Umum)</option>
+                  <option value="BEN_BOS" ${ed.Peran==='BEN_BOS'?'selected':''}>Bendahara BOS</option>
+                  <option value="KEPALA_SEKOLAH" ${ed.Peran==='KEPALA_SEKOLAH'?'selected':''}>Kepala Sekolah (Baca Saja)</option>
+                  <option value="SUPERADMIN" ${ed.Peran==='SUPERADMIN'?'selected':''}>Superadmin</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="font-bold block mb-1">Kelas Ampu</label>
+                  <select id="akKelas" class="w-full border rounded-xl px-3 py-2">
+                    <option value="ALL" ${ed.Kelas_Ampu==='ALL'?'selected':''}>Semua / Non-Kelas</option>
+                    ${[1,2,3,4,5,6].map(k => `<option value="${k}" ${String(ed.Kelas_Ampu)===String(k)?'selected':''}>Kelas ${k}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">Status Akun</label>
+                  <select id="akStatus" class="w-full border rounded-xl px-3 py-2 font-bold">
+                    <option value="AKTIF" ${ed.Status!=='NONAKTIF'?'selected':''}>AKTIF</option>
+                    <option value="NONAKTIF" ${ed.Status==='NONAKTIF'?'selected':''}>NONAKTIF</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-700 text-white font-bold">
+                ${ed.ID_Akun ? 'Simpan Perubahan Akun' : 'Tambah Akun Pengguna'}
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-2 bg-white rounded-2xl border shadow-sm overflow-hidden">
+            <div class="p-4 border-b bg-slate-50 font-extrabold text-sm">Daftar Akun Pengguna (${APP_STATE.akunList.length} Akun)</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-100 uppercase text-slate-600">
+                  <tr>
+                    <th class="py-2.5 px-3 text-left">Username</th>
+                    <th class="py-2.5 px-3 text-left">Nama & Peran</th>
+                    <th class="py-2.5 px-3 text-left">Password</th>
+                    <th class="py-2.5 px-3 text-center">Status</th>
+                    <th class="py-2.5 px-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y">
+                  ${APP_STATE.akunList.map((a, idx) => `
+                    <tr>
+                      <td class="py-2.5 px-3 font-bold">${a.Username}</td>
+                      <td class="py-2.5 px-3">
+                        <div class="font-semibold">${a.Nama_Lengkap}</div>
+                        <span class="px-2 py-0.5 rounded bg-teal-50 text-teal-800 font-bold text-[10px]">${a.Peran} (${a.Kelas_Ampu})</span>
+                      </td>
+                      <td class="py-2.5 px-3 font-mono">${a.Password}</td>
+                      <td class="py-2.5 px-3 text-center">
+                        <span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${a.Status==='AKTIF'?'bg-emerald-100 text-emerald-800':'bg-slate-200 text-slate-600'}">${a.Status}</span>
+                      </td>
+                      <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                        <button onclick="mulaiEditAkun(${idx})" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold mr-1">Edit</button>
+                        ${String(a.Username).toLowerCase() !== 'superadmin' ? `
+                          <button onclick="konfirmasiHapusAkun('${a.ID_Akun}','${esc(a.Username)}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold">Hapus</button>
+                        ` : ''}
+                      </td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function mulaiEditAkun(idx) {
+      EDITING_AKUN = APP_STATE.akunList[idx];
+      renderMenuContent();
+    }
+
+    async function simpanAkunBaru(e) {
+      e.preventDefault();
+      const res = await callGasPost({
+        action: 'kelolaAkun',
+        id_akun: document.getElementById('akId').value.trim(),
+        username: document.getElementById('akUser').value.trim(),
+        password: document.getElementById('akPass').value.trim(),
+        nama_lengkap: document.getElementById('akNama').value.trim(),
+        nip: document.getElementById('akNip').value.trim(),
+        peran: document.getElementById('akPeran').value,
+        kelas_ampu: document.getElementById('akKelas').value,
+        status: document.getElementById('akStatus').value,
+        updated_by: CURRENT_USER.Nama_Lengkap
+      });
+      if (res.status === 'ok') {
+        EDITING_AKUN = null;
+        showToast(res.message || 'Akun berhasil disimpan');
+        await refreshAllData();
+      } else {
+        showToast(res.message || 'Gagal menyimpan akun', true);
+      }
+    }
+
+    async function konfirmasiHapusAkun(idAkun, username) {
+      if (!confirm(`Yakin ingin menghapus akun "${username}"? (Catatan transaksi keuangan yang pernah diinput akun ini tetap aman dan tidak terhapus)`)) return;
+      const res = await callGasPost({
+        action: 'hapusAkun',
+        id_akun: idAkun,
+        deleted_by: CURRENT_USER.Nama_Lengkap
+      });
+      if (res.status === 'ok') {
+        showToast(res.message);
+        await refreshAllData();
+      } else {
+        showToast(res.message, true);
+      }
+    }
+
+    function openRalatModal(modul, idAsal, nisn, namaSiswa, kelas, statusKas) {
+      document.getElementById('ralatModul').value = modul;
+      document.getElementById('ralatIdAsal').value = idAsal;
+      document.getElementById('ralatNisn').value = nisn;
+      document.getElementById('ralatNamaSiswa').value = namaSiswa;
+      document.getElementById('ralatKelas').value = kelas;
+      document.getElementById('ralatStatusKas').value = statusKas || 'GURU';
+      document.getElementById('ralatLabelId').textContent = idAsal;
+      document.getElementById('ralatLabelSubjek').textContent = `${namaSiswa} - Kelas ${kelas}`;
+      document.getElementById('ralatModal').classList.remove('hidden');
+    }
+
+    function closeRalatModal() {
+      document.getElementById('ralatModal').classList.add('hidden');
+    }
+
+    async function submitRalat(e) {
+      e.preventDefault();
+      const res = await callGasPost({
+        action: 'ajukanRalat',
+        modul: document.getElementById('ralatModul').value,
+        id_tx_asal: document.getElementById('ralatIdAsal').value,
+        nisn: document.getElementById('ralatNisn').value,
+        nama_siswa: document.getElementById('ralatNamaSiswa').value,
+        kelas: document.getElementById('ralatKelas').value,
+        status_kas: document.getElementById('ralatStatusKas').value,
+        arah_ralat: document.getElementById('ralatArah').value,
+        nominal: Number(document.getElementById('ralatNominal').value),
+        alasan_ralat: document.getElementById('ralatAlasan').value,
+        input_oleh: CURRENT_USER.Nama_Lengkap
+      });
+      if (res.status === 'ok') {
+        closeRalatModal();
+        showToast('Jurnal ralat berhasil dicatat');
+        await refreshAllData();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
